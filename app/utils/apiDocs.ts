@@ -150,6 +150,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
       { name: 'showcases', type: 'object', descKey: 'apiDocs.fields.showcases' },
       { name: 'calendar', type: 'array | null', descKey: 'apiDocs.fields.calendar' },
       { name: 'rarest_trophies', type: 'array | null', descKey: 'apiDocs.fields.rarestTrophies' },
+      { name: 'rarity_counts', type: 'object | null', descKey: 'apiDocs.fields.rarityCounts' },
       { name: 'featured_trophies', type: 'array | null', descKey: 'apiDocs.fields.featuredTrophies' },
       { name: 'favorite_games', type: 'array | null', descKey: 'apiDocs.fields.favoriteGames' },
       { name: 'text_left / text_right', type: 'object | null', descKey: 'apiDocs.fields.texts' },

@@ -125,6 +125,12 @@ const ACCOUNT_GROUPS = [['w-20', 'w-24', 'w-28'], ['w-28', 'w-28'], ['w-12', 'w-
               <div class="skeleton h-3.5 w-9 rounded" />
             </div>
           </div>
+          <div class="grid grid-cols-5 divide-x divide-slate-100 border-t border-slate-100 bg-slate-50/50">
+            <div v-for="i in 5" :key="i" class="flex flex-col items-center gap-2 py-3.5">
+              <div class="skeleton h-4 w-8 rounded sm:h-5 sm:w-10" />
+              <div class="skeleton skeleton-soft h-2.5 w-10 rounded sm:w-12" />
+            </div>
+          </div>
         </section>
 
         <!-- Tabbed main card, on its first tab -->

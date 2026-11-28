@@ -7,6 +7,7 @@
  */
 
 import type { Rarity, TrophyType } from '~/services/trophies'
+import type { RarityCounts } from '~/utils/trophy'
 import type { ProfileRecentTip } from '~/types/tip'
 import type { MediaImage } from '~/types/media'
 import type { Screenshot } from '~/services/screenshots'
@@ -101,6 +102,11 @@ export interface Profile {
   showcases?: ProfileShowcases
   /** The six lowest-PSN-rate trophies earned; `null` when private or the showcase is off. */
   rarest_trophies?: ShowcaseTrophy[] | null
+  /**
+   * All earned trophies counted per rarity tier by PSN rate, shown under the
+   * rarest showcase. Given with `rarest_trophies`, `null` whenever that is empty.
+   */
+  rarity_counts?: RarityCounts | null
   /** Up to 12 trophies the owner picked, in their order; `null` when private or the showcase is off. */
   featured_trophies?: ShowcaseTrophy[] | null
   /** Up to 6 played games (trophy sets) the owner picked; `null` when private or the showcase is off. */

@@ -1987,6 +1987,7 @@
       "recentTips": "最近發表的 5 則留言；未在本站註冊的玩家或展示櫃關閉時為 null",
       "showcases": "要顯示的展示櫃：left 和 right 依主人排好的順序列出鍵（calendar、rarest、featured、games、text_left、tips、social、text_right），只含開啟且有內容的",
       "rarestTrophies": "PSN 獲得率最低的 6 個已獲得獎盃（含獎盃與所屬獎盃組）；資料未公開或展示櫃關閉時為 null",
+      "rarityCounts": "按 PSN 獲得率統計的各稀有度已獲得獎盃數：ultra_rare（≤5%）、very_rare（≤10%）、rare（≤20%）、uncommon（≤50%）、common；rarest_trophies 為 null 或為空時為 null",
       "featuredTrophies": "主人挑選的獎盃（最多 12 個，依其順序）；資料未公開或展示櫃關閉時為 null",
       "favoriteGames": "主人挑選的玩過的遊戲（獎盃組，最多 6 個，依其順序）；資料未公開或展示櫃關閉時為 null",
       "texts": "左右兩欄的文字，各含 title 和 body（Markdown）；展示櫃關閉或內文為空時為 null，資料未公開時照常回傳",

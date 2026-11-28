@@ -1987,6 +1987,7 @@
       "recentTips": "The 5 latest comments; null for players who haven’t signed up on PSRay or when the showcase is off",
       "showcases": "Showcases to render: left and right list keys (calendar, rarest, featured, games, text_left, tips, social, text_right) in the owner’s order, only those switched on and with content",
       "rarestTrophies": "The 6 earned trophies with the lowest PSN rate, each with its trophy and set; null when private or the showcase is off",
+      "rarityCounts": "Earned trophies per rarity tier by PSN rate: ultra_rare (≤5%), very_rare (≤10%), rare (≤20%), uncommon (≤50%), common; null when rarest_trophies is null or empty",
       "featuredTrophies": "Trophies the owner picked (up to 12, in their order); null when private or the showcase is off",
       "favoriteGames": "Played games (trophy sets) the owner picked, up to 6 in their order; null when private or the showcase is off",
       "texts": "The left and right column texts, each with title and body (Markdown); null when the showcase is off or the body is empty. Returned for private profiles too",

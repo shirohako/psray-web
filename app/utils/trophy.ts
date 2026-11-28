@@ -41,21 +41,33 @@ export const isRareTrophy = (t: { psn_earned_rate: number | string }) => {
   return Number.isFinite(rate) && rate < 5
 }
 
-/** Rarity label (translated at read time) + a soft pill colour scheme. */
-const RARITY: Record<Rarity, { labelKey: string; pill: string }> = {
-  COMMON: { labelKey: 'trophy.rarity.common', pill: 'bg-slate-100 text-slate-600' },
-  UNCOMMON: { labelKey: 'trophy.rarity.uncommon', pill: 'bg-emerald-50 text-emerald-600' },
-  RARE: { labelKey: 'trophy.rarity.rare', pill: 'bg-sky-50 text-sky-600' },
-  'VERY RARE': { labelKey: 'trophy.rarity.veryRare', pill: 'bg-violet-50 text-violet-600' },
-  'ULTRA RARE': { labelKey: 'trophy.rarity.ultraRare', pill: 'bg-amber-50 text-amber-600' },
+/** Rarity label (translated at read time) + a soft pill colour scheme and its text colour alone. */
+const RARITY: Record<Rarity, { labelKey: string; pill: string; text: string }> = {
+  COMMON: { labelKey: 'trophy.rarity.common', pill: 'bg-slate-100 text-slate-600', text: 'text-slate-600' },
+  UNCOMMON: { labelKey: 'trophy.rarity.uncommon', pill: 'bg-emerald-50 text-emerald-600', text: 'text-emerald-600' },
+  RARE: { labelKey: 'trophy.rarity.rare', pill: 'bg-sky-50 text-sky-600', text: 'text-sky-600' },
+  'VERY RARE': { labelKey: 'trophy.rarity.veryRare', pill: 'bg-violet-50 text-violet-600', text: 'text-violet-600' },
+  'ULTRA RARE': { labelKey: 'trophy.rarity.ultraRare', pill: 'bg-amber-50 text-amber-600', text: 'text-amber-600' },
 }
 /** Falls back to the raw rarity string in a neutral pill when it's unknown. */
 export const rarityMeta = (r: Rarity) => {
   const meta = RARITY[r]
   return meta
-    ? { label: tr(meta.labelKey), pill: meta.pill }
-    : { label: r, pill: 'bg-slate-100 text-slate-600' }
+    ? { label: tr(meta.labelKey), pill: meta.pill, text: meta.text }
+    : { label: r, pill: 'bg-slate-100 text-slate-600', text: 'text-slate-600' }
 }
+
+/** The rarity tiers from rarest to most common, with the key each has in the API's per-tier counts. */
+export const RARITY_TIERS = [
+  { key: 'ultra_rare', rarity: 'ULTRA RARE' },
+  { key: 'very_rare', rarity: 'VERY RARE' },
+  { key: 'rare', rarity: 'RARE' },
+  { key: 'uncommon', rarity: 'UNCOMMON' },
+  { key: 'common', rarity: 'COMMON' },
+] as const satisfies readonly { key: string; rarity: Rarity }[]
+
+/** Earned trophies per rarity tier, keyed as in `RARITY_TIERS`. */
+export type RarityCounts = Record<(typeof RARITY_TIERS)[number]['key'], number>
 
 /**
  * Human-readable language name from a BCP-47 code, in the active UI language —

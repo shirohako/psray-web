@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import { Gem, Trophy } from 'lucide'
 import type { ShowcaseTrophy } from '~/services/profile'
+import type { RarityCounts } from '~/utils/trophy'
 
 /**
  * Showcase: the owner's six lowest-PSN-rate trophies, ranked, as a compact
  * two-column list (one column on phones). Each row opens the trophy's set with
- * the owner's progress.
+ * the owner's progress. Below the list, a strip counts all their earned
+ * trophies per rarity tier (by PSN rate), when the API sends the counts.
  */
-defineProps<{ psnid: string; trophies: ShowcaseTrophy[] }>()
+const props = defineProps<{ psnid: string; trophies: ShowcaseTrophy[]; counts?: RarityCounts | null }>()
 const { href } = useLangLink()
+
+const tiers = computed(() => {
+  const counts = props.counts
+  return counts ? RARITY_TIERS.map(tier => ({ key: tier.key, count: counts[tier.key] ?? 0, ...rarityMeta(tier.rarity) })) : []
+})
 </script>
 
 <template>
@@ -65,5 +72,14 @@ const { href } = useLangLink()
         </a>
       </li>
     </ol>
+
+    <dl v-if="tiers.length" class="grid grid-cols-5 divide-x divide-slate-100 border-t border-slate-100 bg-slate-50/50">
+      <div v-for="tier in tiers" :key="tier.key" class="flex min-w-0 flex-col-reverse items-center justify-end gap-0.5 px-1 py-3 text-center">
+        <dt class="break-keep text-[11px] leading-tight text-slate-500">{{ tier.label }}</dt>
+        <dd class="text-base font-semibold tabular-nums sm:text-xl" :class="tier.text">
+          <AnimatedNumber :value="tier.count" reserve-width />
+        </dd>
+      </div>
+    </dl>
   </section>
 </template>

@@ -16,6 +16,7 @@ defineProps<{ showcase: ShowcaseKey; profile: Profile; psnid: string }>()
     v-else-if="showcase === 'rarest' && profile.rarest_trophies?.length"
     :psnid="psnid"
     :trophies="profile.rarest_trophies"
+    :counts="profile.rarity_counts"
   />
   <ProfileShowcaseFeatured
     v-else-if="showcase === 'featured' && profile.featured_trophies?.length"

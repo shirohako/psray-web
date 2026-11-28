@@ -406,6 +406,13 @@
           }
         }
       ],
+      "rarity_counts": {
+        "ultra_rare": 269,
+        "very_rare": 411,
+        "rare": 935,
+        "uncommon": 2644,
+        "common": 2654
+      },
       "featured_trophies": null,
       "favorite_games": [
         {

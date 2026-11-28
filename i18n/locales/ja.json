@@ -1987,6 +1987,7 @@
       "recentTips": "最近投稿したコメント 5 件。PSRay に登録していないプレイヤー、またはショーケースがオフの場合は null",
       "showcases": "表示するショーケース。left と right に、所有者が並べた順でキー（calendar、rarest、featured、games、text_left、tips、social、text_right）を列挙。オンで内容のあるものだけ",
       "rarestTrophies": "PSN 獲得率が最も低い獲得済みトロフィー 6 個（トロフィーと所属セット付き）。非公開、またはショーケースがオフの場合は null",
+      "rarityCounts": "PSN 獲得率によるレア度別の獲得済みトロフィー数：ultra_rare（5% 以下）、very_rare（10% 以下）、rare（20% 以下）、uncommon（50% 以下）、common。rarest_trophies が null または空の場合は null",
       "featuredTrophies": "所有者が選んだトロフィー（最大 12 個、並べた順）。非公開、またはショーケースがオフの場合は null",
       "favoriteGames": "所有者が選んだプレイ済みのゲーム（トロフィーセット、最大 6 本、並べた順）。非公開、またはショーケースがオフの場合は null",
       "texts": "左右カラムのテキスト。title と body（Markdown）。ショーケースがオフ、または本文が空の場合は null。非公開でも返ります",

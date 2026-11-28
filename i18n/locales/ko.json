@@ -1987,6 +1987,7 @@
       "recentTips": "최근 작성한 댓글 5개. PSRay에 가입하지 않은 플레이어이거나 쇼케이스가 꺼져 있으면 null",
       "showcases": "표시할 쇼케이스. left와 right에 소유자가 정한 순서대로 키(calendar, rarest, featured, games, text_left, tips, social, text_right)를 나열. 켜져 있고 내용이 있는 것만",
       "rarestTrophies": "PSN 획득률이 가장 낮은 획득 트로피 6개(트로피와 소속 세트 포함). 비공개이거나 쇼케이스가 꺼져 있으면 null",
+      "rarityCounts": "PSN 획득률 기준 희귀도별 획득 트로피 수: ultra_rare(5% 이하), very_rare(10% 이하), rare(20% 이하), uncommon(50% 이하), common. rarest_trophies가 null이거나 비어 있으면 null",
       "featuredTrophies": "소유자가 고른 트로피(최대 12개, 정한 순서). 비공개이거나 쇼케이스가 꺼져 있으면 null",
       "favoriteGames": "소유자가 고른 플레이한 게임(트로피 세트, 최대 6개, 정한 순서). 비공개이거나 쇼케이스가 꺼져 있으면 null",
       "texts": "왼쪽과 오른쪽 열의 텍스트. 각각 title과 body(Markdown). 쇼케이스가 꺼져 있거나 본문이 비어 있으면 null. 비공개여도 반환",
