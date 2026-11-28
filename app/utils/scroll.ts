@@ -14,3 +14,21 @@ export function revealTop(el: Element | null | undefined, offset = TOP_BAR_OFFSE
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({ top: window.scrollY + top - offset, behavior: reduced ? 'auto' : 'smooth' })
 }
+
+/** Scroll back to the top of the page, jumping instead of gliding when the reader prefers reduced motion. */
+export function scrollToTop() {
+  if (!import.meta.client) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+}
+
+/**
+ * How far down the page is scrolled, as a whole percentage from 0 to 100:
+ * `top` is the scroll position, measured against the distance the page can
+ * scroll at all. A page that doesn't scroll reads 0.
+ */
+export function scrollPercent(top: number, scrollHeight: number, viewportHeight: number): number {
+  const range = scrollHeight - viewportHeight
+  if (range <= 0) return 0
+  return Math.min(100, Math.max(0, Math.round((top / range) * 100)))
+}
