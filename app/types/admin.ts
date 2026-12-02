@@ -740,6 +740,10 @@ export interface AdminTrophyStackDetail {
 export interface AdminTrophySetDetail extends AdminTrophySet {
   detail?: string | null
   default_language?: string | null
+  /** The default language was picked in the admin; later translation fetches keep it (docs/api/admin/trophy-sets/default-language.md). */
+  default_language_manual?: boolean
+  /** PSN languages the default language can be set to: those without a separate official translation, in PSN order. */
+  default_language_candidates?: string[]
   /** `''` is the default language. */
   language?: string
   languages?: { language_code: string, psn_language: string | null, is_default: boolean }[]

@@ -169,7 +169,10 @@ const TYPE_RING: Record<string, string> = {
           <span v-if="!loaded" class="text-slate-400">加载中…</span>
           <template v-else>
             <span class="text-slate-900">{{ detail.languages!.length }} 种语言</span>
-            <span class="admin-count">默认 {{ adminLanguageName(detail.default_language) }}</span>
+            <span class="admin-count">默认 {{ detail.default_language ? adminLanguageName(detail.default_language) : '未知' }}</span>
+            <span v-if="detail.default_language_manual" class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-px text-[11px] font-semibold text-amber-700" title="默认语言由人工指定，重新抓取翻译时沿用">
+              <LucideIcon :icon="Lock" class="size-3" />人工指定
+            </span>
             <span
               v-if="detail.stack?.borrowed_languages.length"
               class="admin-count"

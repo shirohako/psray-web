@@ -26,7 +26,8 @@ import {
  * tags, and the game it belongs to. PSN data keeps syncing underneath: what an
  * admin changes is stored as an override and put back after every sync,
  * everything else follows PSN (docs/api/admin/trophy-sets/README.md#人工修改优先).
- * The region tags aren't PSN data; they are saved with the texts.
+ * The region tags aren't PSN data; they are saved with the texts. A wrongly
+ * guessed default language can be corrected (AdminTrophySetDefaultLanguage).
  * Languages PSN lacks can get a manual (unofficial) translation, edited in its
  * own tab (AdminTrophySetManualTranslation) against the default-language texts.
  * The platform is not editable.
@@ -191,6 +192,19 @@ const differs = (key: TextKey) => ['locked', 'lock'].includes(state(key)) && psn
 function onStackChanged(next: AdminTrophySetDetail) {
   if (detail.value) detail.value = { ...detail.value, stack: next.stack, manual_translations: next.manual_translations ?? detail.value.manual_translations }
 }
+// Saved on its own too: the default tab's label, which languages count as the set's own, and with them
+// which manual translations are taken over. The texts stay as they are (they are the same default texts).
+function onDefaultLanguageChanged(next: AdminTrophySetDetail) {
+  if (!detail.value) return
+  detail.value = {
+    ...detail.value,
+    default_language: next.default_language,
+    default_language_manual: next.default_language_manual,
+    default_language_candidates: next.default_language_candidates,
+    languages: next.languages,
+  }
+  onStackChanged(next)
+}
 function onGameChanged(next: AdminTrophySetDetail) {
   if (!detail.value) return
   detail.value = { ...detail.value, game_id: next.game_id, game_link_manual: next.game_link_manual, game: next.game }
@@ -340,6 +354,7 @@ const refreshChanged = computed(() => {
 
     <AdminTrophySetGameLink :detail="detail" @changed="onGameChanged" />
     <AdminTrophySetStack :detail="detail" @changed="onStackChanged" />
+    <AdminTrophySetDefaultLanguage :detail="detail" @changed="onDefaultLanguageChanged" />
 
     <section class="admin-panel">
       <!-- Language tabs -->
