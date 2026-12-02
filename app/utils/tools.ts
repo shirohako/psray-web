@@ -1,4 +1,4 @@
-import { Code2, HardDrive, ImageDown, KeyRound, Play, Rows3, type IconNode } from 'lucide'
+import { CalendarSync, ChartNoAxesColumn, Code2, HardDrive, ImageDown, KeyRound, Play, Rows3, ScanSearch, type IconNode } from 'lucide'
 
 /**
  * The tools listed on `/tools`, in display order. A new tool adds an entry
@@ -30,6 +30,15 @@ export const TOOLS: readonly ToolEntry[] = [
     tags: [
       { key: 'local', icon: HardDrive },
       { key: 'export', icon: ImageDown },
+    ],
+  },
+  {
+    key: 'playCheck',
+    to: '/tools/play-check',
+    icon: ScanSearch,
+    tags: [
+      { key: 'statistics', icon: ChartNoAxesColumn },
+      { key: 'monthly', icon: CalendarSync },
     ],
   },
 ]

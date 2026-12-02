@@ -37,6 +37,8 @@ export type ErrorCode =
   // Game screenshots: missing or someone else's; the owner's count or storage limit reached.
   | 'SCREENSHOT_NOT_FOUND'
   | 'SCREENSHOT_QUOTA_EXCEEDED'
+  // Play check: the player has no public game records on the site yet.
+  | 'NO_GAME_RECORDS'
   // eslint-disable-next-line @typescript-eslint/ban-types
   | (string & {})
 

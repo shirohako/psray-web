@@ -1197,11 +1197,15 @@
   "seo": {
     "tools": {
       "title": "工具",
-      "description": "PSRay 为玩家准备的小工具，比如 Tier 榜单制作。全部在你的浏览器里运行。"
+      "description": "PSRay 为玩家准备的小工具，比如 Tier 榜单制作、奖杯获得轨迹检测。"
     },
     "tierlist": {
       "title": "Tier 榜单制作",
       "description": "搜索游戏或上传图片，拖进 S 到 F 各个等级，做出自己的 Tier 榜单并导出成图片。数据只保存在你的浏览器里。"
+    },
+    "playCheck": {
+      "title": "是不是正常在玩 · 奖杯获得轨迹检测",
+      "description": "输入 PSN ID、选一款热门游戏，把奖杯的获得位置、先后顺序和时间间隔与大多数白金玩家比较，推断是不是正常游玩。"
     },
     "series": {
       "title": "游戏系列",
@@ -2047,12 +2051,14 @@
   },
   "tools": {
     "title": "工具",
-    "description": "给玩家准备的小工具，全部在你的浏览器里运行。",
+    "description": "给玩家准备的小工具。",
     "tags": {
       "noKey": "无需 API Key",
       "tryIt": "在线试用",
       "local": "保存在本机",
-      "export": "导出图片"
+      "export": "导出图片",
+      "statistics": "统计推断",
+      "monthly": "每月更新"
     },
     "items": {
       "api": {
@@ -2062,8 +2068,99 @@
       "tierlist": {
         "name": "Tier 榜单",
         "description": "搜索游戏或上传图片，拖进各个等级排名，再导出成一张图片。"
+      },
+      "playCheck": {
+        "name": "是不是正常在玩",
+        "description": "把玩家在热门游戏里拿奖杯的顺序和间隔，和大多数白金玩家比较，推断是不是正常游玩。"
       }
     }
+  },
+  "playCheck": {
+    "title": "是不是正常在玩",
+    "intro": "把一名玩家在热门游戏里的奖杯获得轨迹，和大多数白金玩家比一比。只检测站内记录已白金的游戏。这只是统计推断，不是作弊认定。",
+    "submit": "检测",
+    "how": {
+      "title": "怎么判断的",
+      "reference": "白金人数在 {count} 以上的游戏，每月用最多 1 万名白金玩家的获得时间建一次模型，只保留 99% 以上的玩家都遵守的规律。",
+      "scoring": "违反一条规律就扣分，遵守的人越多扣得越多；同一个奖杯在同一类规律里只算一次。最后和白金玩家自己的扣分分布比较：高于 99% 的玩家算「有些少见」，高于 99.9% 且至少 3 个奖杯有强证据才算「明显异常」。",
+      "excluded": "可以继承旧版本存档的游戏（很多玩家会在一分钟内解锁成片奖杯）不做判断。速通、照攻略精确规划、多周目、借用他人存档，也可能让正常玩家看起来不寻常，请结合证据自行判断。"
+    },
+    "dimensions": {
+      "position": {
+        "name": "获得位置",
+        "hint": "某个奖杯通常是本体第几个拿到的。"
+      },
+      "order": {
+        "name": "先后顺序",
+        "hint": "哪个奖杯几乎总在另一个之前拿到。"
+      },
+      "time": {
+        "name": "时间间隔",
+        "hint": "两个奖杯之间、从第一个奖杯到白金至少要多久。只看太快，不看太慢。"
+      }
+    },
+    "verdict": {
+      "normal": {
+        "label": "正常游玩",
+        "description": "和大多数白金玩家的获得轨迹差不多。"
+      },
+      "unusual": {
+        "label": "有些少见",
+        "description": "有几处和大多数玩家不同，但还说明不了什么。速通、多周目常常是这样。"
+      },
+      "abnormal": {
+        "label": "明显异常",
+        "description": "有多处几乎不可能出现的获得顺序或间隔。这只是统计推断，不是作弊认定。"
+      }
+    },
+    "result": {
+      "normality": "正常度",
+      "normalityHint": "100 和大多数白金玩家一样；低于 30 是千分之一都不到的情况。",
+      "percentile": {
+        "none": "扣分不高于白金玩家的中位数。",
+        "some": "扣分高于 {share} 的白金玩家。",
+        "all": "扣分高于全部参考的白金玩家。"
+      },
+      "evidence": "证据",
+      "noEvidence": "没有发现和大多数白金玩家明显不同的地方。",
+      "moreEvidence": "另有 {count} 条较弱的证据没有列出。",
+      "impossible": "几乎不可能",
+      "impossibleHint": "比最快的那批玩家还快 10 倍以上",
+      "timeline": "获得时间线",
+      "timelineCount": "{count} 个奖杯",
+      "flaggedCount": "{count} 个被证据点名",
+      "model": "参考了 {count} 名白金玩家，模型建于 {date}。",
+      "disclaimer": "这是根据奖杯获得时间做的统计推断，不是作弊认定。"
+    },
+    "evidence": {
+      "order": "「{second}」比「{first}」早 {observed} 拿到，而 {share} 的白金玩家都是先拿「{first}」。",
+      "gap": "「{first}」和「{second}」只隔了 {observed}，而 {share} 的白金玩家至少隔了 {expected}。",
+      "duration": "从第一个奖杯到白金只用了 {observed}，而 {share} 的白金玩家至少用了 {expected}。",
+      "position_early": "「{first}」是本体第 {observed} 个拿到的，而 {share} 的白金玩家不早于第 {expected} 个（本体共 {total} 个）。",
+      "position_late": "「{first}」是本体第 {observed} 个拿到的，而 {share} 的白金玩家不晚于第 {expected} 个（本体共 {total} 个）。"
+    },
+    "hint": {
+      "stack": "这位玩家在 {name}（{platform}）上也有 {progress}% 的进度，最早的奖杯在 {date}。如果两个版本能继承存档，这里提前出现的奖杯可能来自旧存档。"
+    },
+    "status": {
+      "not_hot": "这款游戏的白金玩家还不到 {count} 人，统计不出可靠的规律。",
+      "no_model": "这款游戏的模型还没建好，模型每月更新一次。",
+      "save_import": "这款游戏可以继承旧版本存档，很多玩家会一瞬间解锁成片奖杯，没法用获得顺序判断。",
+      "insufficient": "排除不可靠的数据后参考玩家不够多，暂时无法判断。",
+      "no_trophies": "这位玩家在这款游戏里没有公开的奖杯记录。",
+      "not_platinum": "站内记录显示这位玩家还没拿到这款游戏的白金。只能检测已白金的游戏。",
+      "timestamps_incomplete": "这位玩家有奖杯缺少获得时间，没法判断。"
+    },
+    "games": {
+      "heading": "可以检测的游戏：{count} 个",
+      "empty": "没有可以检测的游戏。只支持站内记录已白金、白金人数 {count} 以上、不能继承存档的游戏；隐藏的游戏和缺少获得时间的游戏不算在内。"
+    },
+    "private": "这位玩家没有公开资料，无法检测。",
+    "noGames": "站内还没有 {psnid} 的公开游戏记录。先同步一次，再回来检测。",
+    "syncFirst": "去同步",
+    "setNotFound": "找不到这个奖杯组。",
+    "backToGames": "选择其他游戏",
+    "failed": "检测失败，请稍后再试。"
   },
   "tierlist": {
     "title": "Tier 榜单",

@@ -1,0 +1,273 @@
+<script setup lang="ts">
+import { ArrowLeft, ChevronRight, Info, Loader, RefreshCw, ScanSearch, Search } from 'lucide'
+import { usePlayCheck, type PlayCheckGames, type PlayCheckResult } from '~/services/playCheck'
+import { ApiError } from '~/utils/ApiError'
+
+/**
+ * "Is this normal play?" — type a PSN ID, pick one of the player's popular
+ * games, read how their trophy timeline compares with the platinum holders'.
+ *
+ * The URL holds the state (`?psnid=…&set=…`), so a result can be shared.
+ * Everything loads in the browser: a result is per player and never indexed,
+ * and the API's error codes (private profile, unknown player) arrive intact.
+ */
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const playCheck = usePlayCheck()
+const errorText = useApiErrorText()
+const { acceptLanguage } = usePreferences()
+
+const query = computed(() => parsePlayCheckQuery(route.query))
+
+useSeo({
+  title: () => t('seo.playCheck.title'),
+  description: () => t('seo.playCheck.description'),
+  // The bare tool is a page; a player's result is not.
+  noindex: () => Boolean(query.value.psnid),
+})
+
+const input = ref(query.value.psnid)
+watch(() => query.value.psnid, (psnid) => { input.value = psnid })
+
+const path = (q: Record<string, string | number>) => {
+  const search = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString()
+  return search ? `/tools/play-check?${search}` : '/tools/play-check'
+}
+const gameLink = (id: number) => path({ psnid: query.value.psnid, set: id })
+const listLink = computed(() => path({ psnid: query.value.psnid }))
+
+function onSubmit() {
+  const psnid = input.value.trim()
+  if (!isPsnid(psnid)) return
+  if (psnid === query.value.psnid && !query.value.set) {
+    void loadGames()
+    return
+  }
+  void router.push(localizeTo(path({ psnid })))
+}
+
+/**
+ * Why a request failed, as what the page shows: the player's own state
+ * (missing, banned, private) gets its own panel, anything else a message.
+ */
+type Failure = { kind: 'missing' } | { kind: 'banned' } | { kind: 'private' } | { kind: 'noGames' } | { kind: 'set' } | { kind: 'other'; text: string }
+function failure(error: unknown): Failure {
+  if (error instanceof ApiError) {
+    if (error.code === 'USER_NOT_FOUND') return { kind: 'missing' }
+    if (error.code === 'USER_BANNED') return { kind: 'banned' }
+    if (error.code === 'PROFILE_NOT_PUBLIC') return { kind: 'private' }
+    if (error.code === 'NO_GAME_RECORDS') return { kind: 'noGames' }
+    if (error.code === 'TROPHY_SET_NOT_FOUND') return { kind: 'set' }
+  }
+  return { kind: 'other', text: errorText(error) ?? t('playCheck.failed') }
+}
+
+// One loader per view; `generation` drops a response that a newer request has
+// already replaced (typing a new ID while the old one is still loading).
+const games = shallowRef<PlayCheckGames | null>(null)
+const result = shallowRef<PlayCheckResult | null>(null)
+const failed = shallowRef<Failure | null>(null)
+const loading = ref(false)
+let generation = 0
+
+async function load<T>(request: () => Promise<T>, apply: (value: T) => void) {
+  const current = ++generation
+  loading.value = true
+  failed.value = null
+  try {
+    const value = await request()
+    if (current === generation) apply(value)
+  }
+  catch (error) {
+    if (current === generation) failed.value = failure(error)
+  }
+  finally {
+    if (current === generation) loading.value = false
+  }
+}
+
+function loadGames() {
+  const psnid = query.value.psnid
+  return load(() => playCheck.games(psnid), (value) => { games.value = value })
+}
+
+function loadResult() {
+  const { psnid, set } = query.value
+  if (!set) return
+  result.value = null
+  return load(() => playCheck.check(psnid, set), (value) => { result.value = value })
+}
+
+function refresh() {
+  const { psnid, set } = query.value
+  if (!psnid) {
+    generation++
+    games.value = null
+    result.value = null
+    failed.value = null
+    loading.value = false
+    return
+  }
+  if (set) return loadResult()
+  if (games.value?.user.psnid.toLowerCase() !== psnid.toLowerCase()) games.value = null
+  return loadGames()
+}
+
+onMounted(() => {
+  watch([() => query.value.psnid, () => query.value.set, acceptLanguage], refresh, { immediate: true })
+})
+
+const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
+</script>
+
+<template>
+  <div class="space-y-4">
+    <nav :aria-label="$t('common.breadcrumb')" class="flex min-w-0 items-center gap-1.5 text-xs text-slate-400">
+      <AppLink to="/tools" class="shrink-0 transition hover:text-slate-900">{{ $t('tools.title') }}</AppLink>
+      <LucideIcon :icon="ChevronRight" class="size-3 shrink-0" />
+      <span class="truncate text-slate-600" aria-current="page">{{ $t('playCheck.title') }}</span>
+    </nav>
+
+    <section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <div class="flex items-start gap-3.5">
+        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-900 text-white">
+          <LucideIcon :icon="ScanSearch" class="size-5" />
+        </span>
+        <div class="min-w-0">
+          <h1 class="text-base font-semibold text-slate-900">{{ $t('playCheck.title') }}</h1>
+          <p class="mt-1 text-sm leading-6 text-slate-500">{{ $t('playCheck.intro') }}</p>
+        </div>
+      </div>
+
+      <form class="mt-4 flex gap-2" @submit.prevent="onSubmit">
+        <label class="relative flex-1">
+          <span class="sr-only">PSN ID</span>
+          <LucideIcon
+            :icon="Search"
+            class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            v-model="input"
+            type="text"
+            placeholder="PSN ID"
+            maxlength="16"
+            autocapitalize="off"
+            autocomplete="off"
+            spellcheck="false"
+            class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-2.5 text-xs text-slate-900 transition placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+          >
+        </label>
+        <button
+          type="submit"
+          :disabled="!isPsnid(input) || loading"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-slate-900/30 transition hover:bg-slate-800 active:bg-slate-950 disabled:opacity-40 disabled:hover:bg-slate-900"
+        >
+          <LucideIcon :icon="loading ? Loader : ScanSearch" class="size-3.5" :class="{ 'animate-spin': loading }" />
+          {{ $t('playCheck.submit') }}
+        </button>
+      </form>
+
+      <details class="group mt-4 text-xs leading-5 text-slate-500">
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-slate-600 transition hover:text-slate-900 [&::-webkit-details-marker]:hidden">
+          <LucideIcon :icon="Info" class="size-3.5" />
+          {{ $t('playCheck.how.title') }}
+          <LucideIcon :icon="ChevronRight" class="size-3 transition group-open:rotate-90" />
+        </summary>
+        <div class="mt-2 space-y-2 rounded-lg bg-slate-50 p-3">
+          <p>{{ $t('playCheck.how.reference', { count: platinumGoal }) }}</p>
+          <ul class="list-disc space-y-1 pl-4">
+            <li v-for="dimension in PLAY_CHECK_DIMENSIONS" :key="dimension">
+              <span class="font-medium text-slate-700">{{ $t(`playCheck.dimensions.${dimension}.name`) }}</span>
+              — {{ $t(`playCheck.dimensions.${dimension}.hint`) }}
+            </li>
+          </ul>
+          <p>{{ $t('playCheck.how.scoring') }}</p>
+          <p>{{ $t('playCheck.how.excluded') }}</p>
+        </div>
+      </details>
+    </section>
+
+    <template v-if="query.psnid">
+      <!-- The player can't be shown at all: same wording as their profile. -->
+      <ProfileUnavailable
+        v-if="failed?.kind === 'missing' || failed?.kind === 'banned'"
+        :kind="failed.kind"
+        :psnid="query.psnid"
+      />
+      <PrivateProfileNotice v-else-if="failed?.kind === 'private'">
+        {{ $t('playCheck.private') }}
+      </PrivateProfileNotice>
+      <!-- Known to the site, but nothing synced (or everything hidden): offer a sync. -->
+      <div v-else-if="failed?.kind === 'noGames'" class="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-200 px-6 py-8 text-center">
+        <p class="text-sm leading-6 text-slate-600">{{ $t('playCheck.noGames', { psnid: query.psnid }) }}</p>
+        <AppLink
+          to="/sync"
+          :state="navState('syncPsnid', query.psnid)"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
+        >
+          <LucideIcon :icon="RefreshCw" class="size-3.5" />{{ $t('playCheck.syncFirst') }}
+        </AppLink>
+      </div>
+      <div v-else-if="failed" class="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-200 px-6 py-8 text-center text-sm text-slate-500">
+        <p>{{ failed.kind === 'set' ? $t('playCheck.setNotFound') : failed.text }}</p>
+        <button
+          v-if="failed.kind === 'other'"
+          type="button"
+          class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+          @click="refresh"
+        >
+          {{ $t('common.retry') }}
+        </button>
+        <AppLink v-else :to="listLink" class="text-xs font-medium text-sky-700 hover:underline">{{ $t('playCheck.backToGames') }}</AppLink>
+      </div>
+
+      <!-- A result for one game. -->
+      <template v-else-if="query.set">
+        <AppLink :to="listLink" class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-slate-900">
+          <LucideIcon :icon="ArrowLeft" class="size-3.5" />{{ $t('playCheck.backToGames') }}
+        </AppLink>
+        <ToolsPlayCheckResult v-if="result" :result="result" />
+        <div v-else class="h-72 animate-pulse rounded-lg border border-slate-200 bg-white" />
+      </template>
+
+      <!-- The player's games that can be checked. -->
+      <section v-else-if="games" class="rounded-lg border border-slate-200 bg-white shadow-sm">
+        <header class="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+          <UserAvatar :psnid="games.user.psnid" :src="games.user.avatar_url" class="size-8 shrink-0" />
+          <div class="min-w-0 flex-1">
+            <AppLink :to="`/p/${games.user.psnid}`" class="truncate text-sm font-semibold text-slate-900 hover:underline">{{ games.user.psnid }}</AppLink>
+            <p class="text-xs text-slate-500">{{ $t('playCheck.games.heading', { count: games.games.length }) }}</p>
+          </div>
+        </header>
+        <p v-if="games.games.length === 0" class="px-4 py-8 text-center text-sm leading-6 text-slate-500">
+          {{ $t('playCheck.games.empty', { count: platinumGoal }) }}
+        </p>
+        <ul v-else class="divide-y divide-slate-100">
+          <li v-for="game in games.games" :key="game.trophy_set.id">
+            <AppLink :to="gameLink(game.trophy_set.id)" class="group flex items-center gap-3 px-4 py-2.5 transition hover:bg-slate-50">
+              <div class="relative flex h-11 w-20 shrink-0 items-center justify-center">
+                <TrophySetImage :src="game.trophy_set.icon_url" :alt="game.trophy_set.name" :platform="game.trophy_set.platform" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium text-slate-900 group-hover:text-sky-700">{{ game.trophy_set.name }}</p>
+                <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                  <span
+                    v-for="platform in game.trophy_set.platform"
+                    :key="platform"
+                    class="inline-flex h-4 items-center rounded px-1.5 text-[10px] font-bold leading-none"
+                    :class="platformBadgeClass(platform)"
+                  >{{ platformLabel(platform) }}</span>
+                  <span class="tabular-nums">{{ game.progress }}%</span>
+                  <LocalTime :value="game.last_earned_at" format="day" class="text-slate-400" />
+                </div>
+              </div>
+              <LucideIcon :icon="ChevronRight" class="size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
+            </AppLink>
+          </li>
+        </ul>
+      </section>
+      <div v-else class="h-48 animate-pulse rounded-lg border border-slate-200 bg-white" />
+    </template>
+  </div>
+</template>

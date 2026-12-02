@@ -9,6 +9,8 @@ const props = withDefaults(defineProps<{
   /** Sets already linked to this game are shown as such. */
   gameId?: number | null
   busy?: boolean
+  /** Label for the pick button when picking is not about linking a set to a game. */
+  actionLabel?: string
 }>(), { title: '添加奖杯组' })
 const emit = defineEmits<{ pick: [set: AdminTrophySet] }>()
 
@@ -71,12 +73,15 @@ watch(open, (value) => {
             <span class="mt-1 flex flex-wrap items-center gap-1.5">
               <span class="admin-count font-mono">{{ set.np_communication_id }}</span>
               <span v-for="platform in set.platform" :key="platform" class="admin-count">{{ platform }}</span>
-              <span v-if="set.game_id && set.game_id === gameId" class="rounded-full bg-emerald-50 px-1.5 py-px text-[11px] font-semibold text-emerald-700">已关联</span>
-              <span v-else-if="set.game_id" class="rounded-full bg-amber-50 px-1.5 py-px text-[11px] font-semibold text-amber-700">已关联游戏 #{{ set.game_id }}</span>
+              <template v-if="!actionLabel">
+                <span v-if="set.game_id && set.game_id === gameId" class="rounded-full bg-emerald-50 px-1.5 py-px text-[11px] font-semibold text-emerald-700">已关联</span>
+                <span v-else-if="set.game_id" class="rounded-full bg-amber-50 px-1.5 py-px text-[11px] font-semibold text-amber-700">已关联游戏 #{{ set.game_id }}</span>
+              </template>
             </span>
           </span>
           <button type="button" class="admin-button shrink-0" :disabled="busy || (!!gameId && set.game_id === gameId)" @click="emit('pick', set)">
-            <LucideIcon :icon="Link2" class="size-3.5" />{{ set.game_id && set.game_id !== gameId ? '改关联到这里' : '关联' }}
+            <template v-if="actionLabel">{{ actionLabel }}</template>
+            <template v-else><LucideIcon :icon="Link2" class="size-3.5" />{{ set.game_id && set.game_id !== gameId ? '改关联到这里' : '关联' }}</template>
           </button>
         </li>
       </ul>

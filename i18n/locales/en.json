@@ -1197,11 +1197,15 @@
   "seo": {
     "tools": {
       "title": "Tools",
-      "description": "Small tools from PSRay for players, like a tier list maker. Everything runs in your browser."
+      "description": "Small tools from PSRay for players, like a tier list maker and a trophy timeline check."
     },
     "tierlist": {
       "title": "Tier list maker",
       "description": "Search for games or upload images, drag them into tiers from S to F, and save your tier list as an image. Your lists stay in your browser."
+    },
+    "playCheck": {
+      "title": "Playing it straight? Trophy timeline check",
+      "description": "Enter a PSN ID and pick a popular game: trophy positions, order and spacing are compared with most platinum holders to estimate whether it looks like normal play."
     },
     "series": {
       "title": "Game series",
@@ -2047,12 +2051,14 @@
   },
   "tools": {
     "title": "Tools",
-    "description": "Small tools for players. Everything runs in your browser.",
+    "description": "Small tools for players.",
     "tags": {
       "noKey": "No API key",
       "tryIt": "Try it live",
       "local": "Saved on your device",
-      "export": "Image export"
+      "export": "Image export",
+      "statistics": "Statistical",
+      "monthly": "Updated monthly"
     },
     "items": {
       "api": {
@@ -2062,8 +2068,99 @@
       "tierlist": {
         "name": "Tier list",
         "description": "Search for games or upload images, rank them in tiers, then export the list as one image."
+      },
+      "playCheck": {
+        "name": "Playing it straight?",
+        "description": "Compares the order and spacing of a player's trophies in a popular game with most platinum holders to estimate whether it looks like normal play."
       }
     }
+  },
+  "playCheck": {
+    "title": "Playing it straight?",
+    "intro": "Compare how a player earned trophies in a popular game with how most platinum holders did. Only games the player has a platinum for on PSRay are checked. It's a statistical estimate, not a ruling on cheating.",
+    "submit": "Check",
+    "how": {
+      "title": "How it works",
+      "reference": "For every game with at least {count} platinum holders, a model is built each month from the trophy timestamps of up to 10,000 platinum holders, keeping only patterns that 99% or more of them follow.",
+      "scoring": "Each broken pattern deducts points, more for patterns more players follow. A trophy counts once per kind of pattern. The total is then compared with the platinum holders’ own deductions: above 99% of them reads as somewhat unusual; above 99.9%, with strong evidence on at least 3 trophies, as clearly abnormal.",
+      "excluded": "Games that can carry over saves from an older version (where many players unlock a batch of trophies within a minute) aren't judged. Speedruns, guide-perfect routes, repeat playthroughs or a borrowed save can also make normal play look unusual, so read the evidence and judge for yourself."
+    },
+    "dimensions": {
+      "position": {
+        "name": "Position",
+        "hint": "Where a trophy usually falls among the base game's trophies."
+      },
+      "order": {
+        "name": "Order",
+        "hint": "Which trophy almost always comes before another."
+      },
+      "time": {
+        "name": "Timing",
+        "hint": "The least time between two trophies, and from the first trophy to platinum. Only too fast counts."
+      }
+    },
+    "verdict": {
+      "normal": {
+        "label": "Normal play",
+        "description": "Trophies came in much the same way as for most platinum holders."
+      },
+      "unusual": {
+        "label": "Somewhat unusual",
+        "description": "A few things differ from most players, but not enough to mean anything. Speedruns and repeat playthroughs often look like this."
+      },
+      "abnormal": {
+        "label": "Clearly abnormal",
+        "description": "Several trophies came in an order or at intervals that almost never happen. This is a statistical estimate, not a ruling on cheating."
+      }
+    },
+    "result": {
+      "normality": "Normality",
+      "normalityHint": "100 is in line with most platinum holders; below 30 is rarer than 1 in 1,000.",
+      "percentile": {
+        "none": "Deductions are at or below the median platinum holder.",
+        "some": "Deductions are higher than {share} of platinum holders.",
+        "all": "Deductions are higher than every platinum holder in the reference group."
+      },
+      "evidence": "Evidence",
+      "noEvidence": "Nothing stands out from most platinum holders.",
+      "moreEvidence": "{count} weaker pieces of evidence aren't listed.",
+      "impossible": "Nearly impossible",
+      "impossibleHint": "Over 10× faster than even the fastest players",
+      "timeline": "Trophy timeline",
+      "timelineCount": "{count} trophies",
+      "flaggedCount": "{count} named in evidence",
+      "model": "Based on {count} platinum holders; model built {date}.",
+      "disclaimer": "A statistical estimate from trophy timestamps, not a ruling on cheating."
+    },
+    "evidence": {
+      "order": "Got “{second}” {observed} before “{first}”, while {share} of platinum holders got “{first}” first.",
+      "gap": "Only {observed} between “{first}” and “{second}”, while {share} of platinum holders took at least {expected}.",
+      "duration": "Only {observed} from the first trophy to platinum, while {share} of platinum holders took at least {expected}.",
+      "position_early": "“{first}” was trophy no. {observed} in the base game, while {share} of platinum holders got it no earlier than no. {expected} (out of {total}).",
+      "position_late": "“{first}” was trophy no. {observed} in the base game, while {share} of platinum holders got it by no. {expected} (out of {total})."
+    },
+    "hint": {
+      "stack": "This player also has {progress}% on {name} ({platform}), starting {date}. If the two versions share saves, early trophies here may come from that save."
+    },
+    "status": {
+      "not_hot": "This game has fewer than {count} platinum holders, too few to learn reliable patterns.",
+      "no_model": "This game's model isn't ready yet. Models are rebuilt every month.",
+      "save_import": "This game can carry over saves from an older version, so many players unlock trophies in batches at once. Trophy order can't tell anything here.",
+      "insufficient": "After dropping unreliable data there are too few reference players to judge for now.",
+      "no_trophies": "This player has no public trophy record in this game.",
+      "not_platinum": "PSRay's records show no platinum for this player in this game yet. Only games with a platinum can be checked.",
+      "timestamps_incomplete": "Some of this player's trophies have no unlock time, so they can't be judged."
+    },
+    "games": {
+      "heading": "Games to check: {count}",
+      "empty": "No games to check. Covered are games the player has a platinum for on PSRay, with at least {count} platinum holders, that can't carry over saves; hidden games and games with missing timestamps are left out."
+    },
+    "private": "This player's profile is private, so it can't be checked.",
+    "noGames": "PSRay has no public game records for {psnid} yet. Sync the profile once, then check again.",
+    "syncFirst": "Sync now",
+    "setNotFound": "Trophy set not found.",
+    "backToGames": "Pick another game",
+    "failed": "The check didn't go through. Please try again later."
   },
   "tierlist": {
     "title": "Tier list",
