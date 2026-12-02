@@ -10,6 +10,14 @@ import type { PlayCheckDimension, PlayCheckVerdict } from '~/services/playCheck'
 /** Platinum holders a trophy set needs before it gets a model (API `play_check.min_platinum`). */
 export const PLAY_CHECK_MIN_PLATINUM = 2000
 
+/**
+ * localStorage key, and the value it holds, once this browser has accepted
+ * the notice before its first check. Change the value when the notice changes
+ * enough to be accepted again.
+ */
+export const PLAY_CHECK_NOTICE_KEY = 'psray:play-check-notice'
+export const PLAY_CHECK_NOTICE_VERSION = '1'
+
 /** The three kinds of evidence, in display order. */
 export const PLAY_CHECK_DIMENSIONS: readonly PlayCheckDimension[] = ['position', 'order', 'time']
 
@@ -24,28 +32,44 @@ export const PLAY_CHECK_DIMENSION_ICONS: Record<PlayCheckDimension, IconNode> = 
 export const playCheckRuleTotal = (counts: Record<PlayCheckDimension, number>) =>
   PLAY_CHECK_DIMENSIONS.reduce((sum, key) => sum + counts[key], 0)
 
+/**
+ * Shares of the reference score distribution the result shows (the API sends
+ * a few more); 1 is the highest reference total.
+ */
+export const PLAY_CHECK_SCORE_SHARES: readonly number[] = [0.5, 0.75, 0.9, 0.95, 0.99, 0.999, 1]
+
 /** The verdicts, mildest first. */
 export const PLAY_CHECK_VERDICT_ORDER: readonly PlayCheckVerdict[] = ['normal', 'unusual', 'abnormal']
 
-/** Look of each verdict: icon, badge, and the accent used for the normality meter. */
-export const PLAY_CHECK_VERDICT_LOOKS: Record<PlayCheckVerdict, { icon: IconNode; badge: string; meter: string; text: string }> = {
+/**
+ * Look of each verdict: icon, badge, text accents (`heading` for its name),
+ * and its segment of the verdict scale (`meter` when it holds the player,
+ * `track` otherwise).
+ */
+export const PLAY_CHECK_VERDICT_LOOKS: Record<PlayCheckVerdict, { icon: IconNode; badge: string; text: string; heading: string; meter: string; track: string }> = {
   normal: {
     icon: CircleCheck,
     badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    meter: 'bg-emerald-500',
     text: 'text-emerald-600',
+    heading: 'text-emerald-700',
+    meter: 'bg-emerald-500',
+    track: 'bg-emerald-200',
   },
   unusual: {
     icon: CircleHelp,
     badge: 'bg-amber-50 text-amber-700 ring-amber-200',
-    meter: 'bg-amber-500',
     text: 'text-amber-600',
+    heading: 'text-amber-700',
+    meter: 'bg-amber-500',
+    track: 'bg-amber-200',
   },
   abnormal: {
     icon: TriangleAlert,
     badge: 'bg-rose-50 text-rose-700 ring-rose-200',
-    meter: 'bg-rose-500',
     text: 'text-rose-600',
+    heading: 'text-rose-700',
+    meter: 'bg-rose-500',
+    track: 'bg-rose-200',
   },
 }
 
@@ -80,6 +104,13 @@ export function sharePercent(share: number, locale = 'en-US'): string {
 
 /** Deduction for display: one decimal, e.g. 3.52 → "3.5". */
 export const formatPoints = (points: number) => (Math.round(points * 10) / 10).toFixed(1)
+
+/**
+ * A total deduction as the API rounds it (two decimals at most), so a total
+ * never prints the same as the line it is just above: 7.34 → "7.34",
+ * 22.3 → "22.3", 0 → "0".
+ */
+export const formatTotal = (points: number) => String(Math.round(points * 100) / 100)
 
 /** How strongly a timeline row is flagged, by the heaviest evidence naming it. */
 export function flagLevel(weight: number | null): 'none' | 'weak' | 'strong' {

@@ -37,9 +37,38 @@ const path = (q: Record<string, string | number>) => {
 const gameLink = (id: number) => path({ psnid: query.value.psnid, set: id })
 const listLink = computed(() => path({ psnid: query.value.psnid }))
 
+// The notice before this browser's first check (`ToolsPlayCheckNotice`).
+// Remembered in localStorage; where storage is blocked (private modes) it is
+// asked again on the next visit.
+const noticeOpen = ref(false)
+const noticeAccepted = ref(false)
+
+function hasAcceptedNotice() {
+  if (noticeAccepted.value) return true
+  try {
+    noticeAccepted.value = localStorage.getItem(PLAY_CHECK_NOTICE_KEY) === PLAY_CHECK_NOTICE_VERSION
+  }
+  catch { /* storage blocked */ }
+  return noticeAccepted.value
+}
+
+function acceptNotice() {
+  noticeAccepted.value = true
+  noticeOpen.value = false
+  try {
+    localStorage.setItem(PLAY_CHECK_NOTICE_KEY, PLAY_CHECK_NOTICE_VERSION)
+  }
+  catch { /* storage blocked */ }
+  onSubmit()
+}
+
 function onSubmit() {
   const psnid = input.value.trim()
   if (!isPsnid(psnid)) return
+  if (!hasAcceptedNotice()) {
+    noticeOpen.value = true
+    return
+  }
   if (psnid === query.value.psnid && !query.value.set) {
     void loadGames()
     return
@@ -129,15 +158,14 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
       <span class="truncate text-slate-600" aria-current="page">{{ $t('playCheck.title') }}</span>
     </nav>
 
-    <section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div class="flex items-start gap-3.5">
-        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-900 text-white">
+    <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <!-- Icon and title on one line; on a phone the intro takes the full width under them. -->
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 sm:gap-x-3.5">
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-900 text-white sm:row-span-2 sm:size-10 sm:self-start">
           <LucideIcon :icon="ScanSearch" class="size-5" />
         </span>
-        <div class="min-w-0">
-          <h1 class="text-base font-semibold text-slate-900">{{ $t('playCheck.title') }}</h1>
-          <p class="mt-1 text-sm leading-6 text-slate-500">{{ $t('playCheck.intro') }}</p>
-        </div>
+        <h1 class="text-base font-semibold text-slate-900">{{ $t('playCheck.title') }}</h1>
+        <p class="col-span-2 mt-2 text-sm leading-6 text-slate-500 sm:col-span-1 sm:col-start-2 sm:mt-1">{{ $t('playCheck.intro') }}</p>
       </div>
 
       <form class="mt-4 flex gap-2" @submit.prevent="onSubmit">
@@ -170,6 +198,7 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
 
       <!-- How the check works: open by default, right under the input. -->
       <ToolsPlayCheckHow />
+      <ToolsPlayCheckNotice v-model:open="noticeOpen" @accept="acceptNotice" />
     </section>
 
     <template v-if="query.psnid">

@@ -2083,15 +2083,15 @@
       "title": "怎么判断的",
       "model": {
         "title": "建立参照",
-        "body": "白金人数在 {count} 以上的游戏，每月取最多 1 万名白金玩家的获得时间建一次模型，只保留 99% 以上的玩家都遵守的规律。"
+        "body": "白金人数在 {count} 以上的游戏，每月取最多 1 万名白金玩家的获得时间建一次模型，只保留 99% 以上的玩家都符合的规律。"
       },
       "match": {
         "title": "对照三类规律",
-        "body": "检查这位玩家的获得时间违反了其中哪些规律。"
+        "body": "看这位玩家的获得时间和其中哪些规律不符合。"
       },
       "score": {
         "title": "扣分，再和白金玩家比",
-        "body": "违反一条规律就扣分，这条规律遵守的人越多，扣得越多；同一个奖杯在同一类规律里只算一次。总扣分再和白金玩家自己的扣分比较："
+        "body": "每有一条规律不符合就扣分，符合这条规律的人越多，扣得越多；同一个奖杯在同一类规律里只算一次。总扣分再和白金玩家自己的扣分比较："
       },
       "thresholds": {
         "normal": "扣分不高于 99% 的白金玩家",
@@ -2107,11 +2107,11 @@
     "dimensions": {
       "position": {
         "name": "获得位置",
-        "hint": "某个奖杯是本体第几个拿到的。比几乎所有白金玩家都早、或都晚，就算违反。"
+        "hint": "某个奖杯是本体第几个拿到的。如果比几乎所有白金玩家都早或都晚，就记为不符合。"
       },
       "order": {
         "name": "先后顺序",
-        "hint": "两个奖杯谁先谁后。几乎所有白金玩家都按同一个顺序拿，反过来就算违反。"
+        "hint": "两个奖杯谁先谁后。几乎所有白金玩家都按同一个顺序拿，顺序相反时记为不符合。"
       },
       "time": {
         "name": "时间间隔",
@@ -2129,41 +2129,68 @@
       },
       "abnormal": {
         "label": "明显异常",
-        "description": "有多处几乎不可能出现的获得顺序或间隔。这只是统计推断，不是作弊认定。"
+        "description": "有多处极少出现的获得顺序或间隔。这只是统计推断，不是作弊认定。"
       }
     },
+    "scale": {
+      "title": "这款游戏的白金玩家，按总扣分分成三档",
+      "share": {
+        "normal": "约 99% 的白金玩家",
+        "unusual": "约 1% 的白金玩家",
+        "abnormal": "不到 0.1% 的白金玩家"
+      },
+      "atMost": "总扣分 ≤ {score}",
+      "above": "总扣分 > {score}",
+      "evidence": "且至少 3 个奖杯有强证据",
+      "notAbnormal": "总扣分已超过 {score}，但有强证据的奖杯不到 3 个，所以没有判为明显异常。"
+    },
     "result": {
-      "normality": "正常度",
-      "normalityHint": "100 和大多数白金玩家一样；低于 30 是千分之一都不到的情况。",
       "percentile": {
         "none": "扣分不高于白金玩家的中位数。",
         "some": "扣分高于 {share} 的白金玩家。",
         "all": "扣分高于全部参考的白金玩家。"
       },
+      "distribution": {
+        "title": "白金玩家的总扣分",
+        "share": "比例",
+        "atMost": "总扣分不超过",
+        "max": "最高",
+        "player": "这位玩家：{score}",
+        "you": "这位玩家",
+        "note": "标色的是这位玩家超过的部分。"
+      },
       "deductions": "扣分",
-      "rules": "共 {count} 条规律，违反了 {violated} 条",
-      "ruleCount": "违反 {violated} / {count} 条",
+      "rules": "共 {count} 条规律，{violated} 条不符合",
+      "ruleCount": "{violated} / {count} 条不符合",
       "counted": "同一个奖杯在同一类规律里只计一次分，所以只有 {count} 条计入证据。",
       "evidence": "证据",
       "noEvidence": "没有发现和大多数白金玩家明显不同的地方。",
       "moreEvidence": "另有 {count} 条较弱的证据没有列出。",
-      "impossible": "几乎不可能",
+      "impossible": "快得罕见",
       "impossibleHint": "比最快的那批玩家还快 10 倍以上",
       "timeline": "获得时间线",
       "timelineCount": "{count} 个奖杯",
       "flaggedCount": "{count} 个被证据点名",
-      "model": "参考了 {count} 名白金玩家，模型建于 {date}。",
+      "model": "参考了 {count} 名白金玩家，模型版本 v{version}，建于 {date}。",
       "disclaimer": "这是根据奖杯获得时间做的统计推断，不是作弊认定。"
     },
     "evidence": {
-      "order": "「{second}」比「{first}」早 {observed} 拿到，而 {share} 的白金玩家都是先拿「{first}」。",
+      "order": "「{second}」比「{first}」早 {observed} 拿到，而 {share} 的白金玩家都是先拿「{first}」，两者通常相隔 {expected}。",
+      "orderTogether": "「{second}」比「{first}」早 {observed} 拿到，而 {share} 的白金玩家都是先拿「{first}」，两者通常几乎同时拿到。",
       "gap": "「{first}」和「{second}」只隔了 {observed}，而 {share} 的白金玩家至少隔了 {expected}。",
       "duration": "从第一个奖杯到白金只用了 {observed}，而 {share} 的白金玩家至少用了 {expected}。",
       "position_early": "「{first}」是本体第 {observed} 个拿到的，而 {share} 的白金玩家不早于第 {expected} 个（本体共 {total} 个）。",
       "position_late": "「{first}」是本体第 {observed} 个拿到的，而 {share} 的白金玩家不晚于第 {expected} 个（本体共 {total} 个）。"
     },
     "hint": {
-      "stack": "这位玩家在 {name}（{platform}）上也有 {progress}% 的进度，最早的奖杯在 {date}。如果两个版本能继承存档，这里提前出现的奖杯可能来自旧存档。"
+      "title": "这位玩家也玩过其他版本",
+      "note": "如果两个版本能继承存档，这里提前出现的奖杯可能来自旧存档。",
+      "firstEarned": "最早的奖杯",
+      "earlier": "比这个版本先开始",
+      "earlierDays": {
+        "one": "比这个版本早 1 天",
+        "other": "比这个版本早 {count} 天"
+      }
     },
     "status": {
       "not_hot": "这款游戏的白金玩家还不到 {count} 人，统计不出可靠的规律。",
@@ -2183,7 +2210,30 @@
     "syncFirst": "去同步",
     "setNotFound": "找不到这个奖杯组。",
     "backToGames": "选择其他游戏",
-    "failed": "检测失败，请稍后再试。"
+    "failed": "检测失败，请稍后再试。",
+    "notice": {
+      "title": "使用前请确认",
+      "lead": "第一次检测前，请确认以下几点。",
+      "reference": {
+        "title": "仅供参考",
+        "body": "检测结果不是定论，请勿较真。"
+      },
+      "basis": {
+        "title": "统计推断",
+        "body": "基于大数据（已取得白金玩家的获得时间）建模，衡量的是轨迹的罕见程度，而非作弊与否。"
+      },
+      "coverage": {
+        "title": "仅限热门游戏",
+        "body": "只为白金玩家达 {count} 人以上的游戏建立模型，其他游戏暂时无法检测。"
+      },
+      "feedback": {
+        "title": "持续改进",
+        "body": "我们在不断优化算法，如有问题可以{link}。"
+      },
+      "feedbackLink": "向我们反馈",
+      "progress": "已确认 {checked} / {total}",
+      "continue": "确认并继续"
+    }
   },
   "tierlist": {
     "title": "Tier 榜单",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ChevronRight, CircleSlash, Info, Layers, Trophy } from 'lucide'
-import type { PlayCheckResult } from '~/services/playCheck'
+import { ChevronRight, CircleSlash, Info, Trophy } from 'lucide'
+import type { PlayCheckHint, PlayCheckResult } from '~/services/playCheck'
 
 /**
  * A play check result: the verdict and how it was reached (three evidence
@@ -10,7 +10,25 @@ import type { PlayCheckResult } from '~/services/playCheck'
  */
 const props = defineProps<{ result: PlayCheckResult }>()
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+
+/**
+ * How many whole days before this edition the other one was started (0: the
+ * same day), or null when it wasn't started first. Only then could an
+ * imported save explain early trophies here.
+ */
+function headStart(hint: PlayCheckHint): number | null {
+  const here = props.result.progress?.first_earned_at
+  if (!hint.first_earned_at || !here) return null
+  const ms = Date.parse(here) - Date.parse(hint.first_earned_at)
+  return ms > 0 ? Math.floor(ms / 86_400_000) : null
+}
+
+const hints = computed(() => props.result.hints.map(hint => ({ ...hint, headStart: headStart(hint) })))
+
+const headStartLabel = (days: number) => (days === 0
+  ? t('playCheck.hint.earlier')
+  : t(`playCheck.hint.earlierDays.${days === 1 ? 'one' : 'other'}`, { count: fmt(days) }))
 
 const scored = computed(() => (props.result.status === 'ok' && props.result.verdict ? props.result : null))
 const look = computed(() => (scored.value ? PLAY_CHECK_VERDICT_LOOKS[scored.value.verdict!] : null))
@@ -37,12 +55,25 @@ const dimensions = computed(() => {
   }))
 })
 
-const percentile = computed(() => {
-  const value = scored.value?.percentile ?? 0
-  if (value <= 0) return { key: 'none', share: '' }
-  if (value >= 1) return { key: 'all', share: '' }
-  return { key: 'some', share: sharePercent(value, locale.value) }
+/**
+ * The reference platinum holders' total deductions at a few shares, and
+ * whether this player's total is above each: the comparison the verdict rests on.
+ */
+const distribution = computed(() => {
+  const quantiles = props.result.model?.score_quantiles
+  const score = scored.value?.score
+  if (!quantiles || score == null) return []
+  return quantiles
+    .filter(item => PLAY_CHECK_SCORE_SHARES.includes(item.share))
+    .map(item => ({ ...item, above: score > item.score }))
 })
+const shareLabel = (share: number) => (share >= 1 ? t('playCheck.result.distribution.max') : sharePercent(share, locale.value))
+
+/**
+ * Width classes for a cover slot: PS5 art is square, older art landscape
+ * (the shapes TrophySetImage expects), so a square cover gets no empty sides.
+ */
+const coverWidth = (platform: string[], square: string, wide: string) => (platform.includes('PS5') ? square : wide)
 
 const hiddenEvidence = computed(() => Math.max(0, (scored.value?.evidence_total ?? 0) - (scored.value?.evidence?.length ?? 0)))
 const flaggedCount = computed(() => props.result.timeline.filter(row => row.flag_weight != null).length)
@@ -53,79 +84,224 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
 
 <template>
   <section class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-    <!-- Game and player -->
-    <header class="flex items-center gap-3 border-b border-slate-100 p-4">
-      <AppLink :to="`/trophies/${result.trophy_set.id}`" class="relative flex h-14 w-24 shrink-0 items-center justify-center">
-        <TrophySetImage :src="result.trophy_set.icon_url" :alt="result.trophy_set.name" :platform="result.trophy_set.platform" />
-      </AppLink>
-      <div class="min-w-0 flex-1 space-y-1">
-        <AppLink :to="`/trophies/${result.trophy_set.id}`" class="block truncate text-sm font-semibold text-slate-900 hover:underline">
-          {{ result.trophy_set.name }}
-        </AppLink>
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-          <span
-            v-for="platform in result.trophy_set.platform"
-            :key="platform"
-            class="inline-flex h-4 items-center rounded px-1.5 text-[10px] font-bold leading-none"
-            :class="platformBadgeClass(platform)"
-          >{{ platformLabel(platform) }}</span>
-          <AppLink :to="`/p/${result.user.psnid}`" class="inline-flex min-w-0 items-center gap-1.5 font-medium text-slate-700 hover:underline">
-            <UserAvatar :psnid="result.user.psnid" :src="result.user.avatar_url" class="size-4" />
-            <span class="truncate">{{ result.user.psnid }}</span>
+    <!-- Game and player, over a blurred wash of the cover. -->
+    <header class="relative overflow-hidden border-b border-slate-100">
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        <img :src="result.trophy_set.icon_url" alt="" class="size-full scale-150 object-cover opacity-30 blur-3xl saturate-150">
+        <div class="absolute inset-0 bg-linear-to-r from-white via-white/80 to-white/50" />
+      </div>
+      <!-- The game on the left, the player on the right; on a phone the player drops below. -->
+      <div class="relative flex flex-col gap-3.5 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+        <div class="flex min-w-0 flex-1 items-center gap-3.5 sm:gap-5">
+          <AppLink
+            :to="`/trophies/${result.trophy_set.id}`"
+            class="relative flex h-14 shrink-0 items-center justify-center drop-shadow-md transition hover:-translate-y-0.5 sm:h-20"
+            :class="coverWidth(result.trophy_set.platform, 'w-14 sm:w-20', 'w-24 sm:w-36')"
+          >
+            <TrophySetImage :src="result.trophy_set.icon_url" :alt="result.trophy_set.name" :platform="result.trophy_set.platform" />
           </AppLink>
-          <template v-if="result.progress">
-            <span class="tabular-nums">{{ result.progress.progress }}%</span>
-            <span v-if="result.progress.earned_platinum" class="inline-flex items-center gap-0.5 text-cyan-600">
-              <LucideIcon :icon="Trophy" class="size-3" />{{ $t('trophy.tier.platinum') }}
-            </span>
-          </template>
+          <div class="min-w-0 flex-1">
+            <AppLink
+              :to="`/trophies/${result.trophy_set.id}`"
+              class="line-clamp-2 text-base font-semibold leading-6 text-slate-900 hover:underline sm:text-lg sm:leading-7"
+            >
+              {{ result.trophy_set.name }}
+            </AppLink>
+            <!-- Platform, then the PSN trophy list ID (NPWR…). -->
+            <div class="mt-1.5 flex flex-wrap gap-1.5">
+              <span
+                v-for="platform in result.trophy_set.platform"
+                :key="platform"
+                class="inline-flex h-5 items-center rounded-md px-1.5 text-[11px] font-bold leading-none"
+                :class="platformBadgeClass(platform)"
+              >{{ platformLabel(platform) }}</span>
+              <span
+                class="inline-flex h-5 items-center rounded-md bg-white/80 px-1.5 font-mono text-[11px] leading-none text-slate-500 ring-1 ring-inset ring-slate-200"
+                title="NP Communication ID"
+              >{{ result.trophy_set.np_communication_id }}</span>
+            </div>
+          </div>
         </div>
+
+        <!-- The player: who, how far, and whether they have the platinum. -->
+        <AppLink
+          :to="`/p/${result.user.psnid}`"
+          class="group/player flex shrink-0 items-center gap-3 rounded-lg bg-white/75 py-2.5 pr-4 pl-2.5 ring-1 ring-inset ring-slate-200/80 backdrop-blur-sm transition hover:bg-white hover:ring-slate-300 sm:min-w-48"
+        >
+          <UserAvatar :psnid="result.user.psnid" :src="result.user.avatar_url" class="size-10 shadow-sm ring-2 ring-white" />
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold leading-5 text-slate-900 group-hover/player:underline">{{ result.user.psnid }}</p>
+            <p v-if="result.progress" class="mt-1 text-xs text-slate-500">
+              {{ $t('trophy.item.progress') }}
+              <span class="font-semibold tabular-nums text-slate-900">{{ result.progress.progress }}%</span>
+            </p>
+          </div>
+          <!-- Platinum in a column of its own: the cup, its name under it. -->
+          <div
+            v-if="result.progress?.earned_platinum"
+            class="flex shrink-0 flex-col items-center gap-0.5 border-l border-slate-200/80 pl-3.5"
+          >
+            <ToolsPlayCheckPlatinum class="size-7 drop-shadow-sm" />
+            <span class="text-[11px] font-semibold leading-4 text-cyan-700">{{ $t('trophy.tier.platinum') }}</span>
+          </div>
+        </AppLink>
       </div>
     </header>
 
-    <!-- Other editions the player has progress on: maybe an imported save.
-         Shown before the verdict so it's read as context for it. -->
-    <ul v-if="result.hints.length" class="space-y-2 border-b border-slate-100 p-4 sm:px-5">
-      <li v-for="hint in result.hints" :key="hint.trophy_set.id" class="flex items-start gap-2.5 rounded-md bg-sky-50/70 p-3 text-xs leading-5 text-slate-600">
-        <LucideIcon :icon="Layers" class="mt-0.5 size-4 shrink-0 text-sky-600" />
-        <i18n-t keypath="playCheck.hint.stack" scope="global" tag="p">
-          <template #name>
-            <AppLink :to="`/trophies/${hint.trophy_set.id}`" class="font-medium text-slate-900 hover:underline">{{ hint.trophy_set.name }}</AppLink>
-          </template>
-          <template #platform>{{ hint.trophy_set.platform.map(platformLabel).join(' / ') }}</template>
-          <template #progress>{{ hint.progress }}</template>
-          <template #date><LocalTime :value="hint.first_earned_at" format="day" /></template>
-        </i18n-t>
-      </li>
-    </ul>
-
     <!-- Not scored: say why. -->
-    <div v-if="!scored" class="flex items-start gap-3 p-4 text-sm leading-6 text-slate-600">
+    <div v-if="!scored" class="flex items-start gap-3 border-b border-slate-100 p-4 text-sm leading-6 text-slate-600">
       <LucideIcon :icon="CircleSlash" class="mt-1 size-4 shrink-0 text-slate-400" />
       <p>{{ $t(`playCheck.status.${result.status}`, { count: fmt(PLAY_CHECK_MIN_PLATINUM) }) }}</p>
     </div>
 
-    <template v-else>
-      <!-- Verdict -->
-      <div class="grid gap-5 border-b border-slate-100 p-4 sm:grid-cols-[1fr_16rem] sm:p-5">
-        <div class="space-y-2">
-          <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold ring-1 ring-inset" :class="look!.badge">
-            <LucideIcon :icon="look!.icon" class="size-4" />
-            {{ $t(`playCheck.verdict.${scored.verdict}.label`) }}
-          </span>
-          <p class="text-sm leading-6 text-slate-600">{{ $t(`playCheck.verdict.${scored.verdict}.description`) }}</p>
-          <p class="text-xs text-slate-500">{{ $t(`playCheck.result.percentile.${percentile.key}`, { share: percentile.share }) }}</p>
+    <!-- Verdict, then the three verdicts as a scale showing where the player is -->
+    <div v-else class="space-y-4 border-b border-slate-100 p-4 sm:p-5">
+      <!-- Icon and verdict on one line; on a phone the description takes the full width under them. -->
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset sm:row-span-2 sm:size-10 sm:self-start" :class="look!.badge">
+          <LucideIcon :icon="look!.icon" class="size-5" />
+        </span>
+        <p class="text-lg font-semibold leading-7" :class="look!.heading">{{ $t(`playCheck.verdict.${scored.verdict}.label`) }}</p>
+        <p class="col-span-2 mt-1.5 text-sm leading-6 text-slate-600 sm:col-span-1 sm:col-start-2 sm:mt-0">{{ $t(`playCheck.verdict.${scored.verdict}.description`) }}</p>
+      </div>
+      <ToolsPlayCheckScale
+        :verdict="scored.verdict!"
+        :score="scored.score ?? 0"
+        :percentile="scored.percentile ?? 0"
+        :quantiles="result.model?.score_quantiles ?? []"
+      />
+    </div>
+
+    <!-- Other editions the player has progress on: maybe an imported save.
+         Right after the verdict (or why there is none): the answer comes
+         first, then what may explain early trophies. -->
+    <div v-if="hints.length" class="border-b border-slate-100 p-4 sm:px-5">
+      <div class="overflow-hidden rounded-lg ring-1 ring-sky-200">
+        <!-- What this is about, and why it matters. The drawing and title share a
+             line; on a phone the note takes the full width under them. -->
+        <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 bg-sky-50 px-3.5 py-3 sm:gap-x-3.5 sm:px-4">
+          <ToolsPlayCheckArt kind="editions" size="size-10 sm:size-12 sm:row-span-2" />
+          <p class="text-sm font-semibold leading-5 text-sky-950 sm:self-end">{{ $t('playCheck.hint.title') }}</p>
+          <p class="col-span-2 mt-2 text-xs leading-5 text-sky-900/75 sm:col-span-1 sm:col-start-2 sm:mt-0.5 sm:self-start">{{ $t('playCheck.hint.note') }}</p>
         </div>
-        <div class="space-y-2">
-          <div class="flex items-baseline justify-between">
-            <span class="text-xs font-medium text-slate-500">{{ $t('playCheck.result.normality') }}</span>
-            <span class="text-2xl font-bold tabular-nums" :class="look!.text">{{ scored.normality }}<span class="text-sm font-medium text-slate-400"> / 100</span></span>
-          </div>
-          <div class="h-2 overflow-hidden rounded-full bg-slate-100" role="meter" :aria-valuenow="scored.normality" aria-valuemin="0" aria-valuemax="100" :aria-label="$t('playCheck.result.normality')">
-            <div class="h-full rounded-full transition-[width] duration-700" :class="look!.meter" :style="{ width: `${scored.normality}%` }" />
-          </div>
-          <p class="text-[11px] leading-4 text-slate-400">{{ $t('playCheck.result.normalityHint') }}</p>
+        <!-- One row per edition, laid out like the game list: cover, name, progress, then when it started. -->
+        <ul class="divide-y divide-sky-100 border-t border-sky-200 bg-white">
+          <!-- Phones: cover and name on the first line, then progress and the start date
+               across the full width. From sm up: cover, name over progress, and the start
+               date in a column on the right. -->
+          <li
+            v-for="hint in hints"
+            :key="hint.trophy_set.id"
+            class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 px-3.5 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4 sm:gap-y-1.5 sm:px-4"
+          >
+            <AppLink
+              :to="`/trophies/${hint.trophy_set.id}`"
+              class="relative col-start-1 row-start-1 flex h-10 shrink-0 items-center justify-center sm:row-span-2 sm:h-11"
+              :class="coverWidth(hint.trophy_set.platform, 'w-10 sm:w-11', 'w-16 sm:w-20')"
+            >
+              <TrophySetImage :src="hint.trophy_set.icon_url" :alt="hint.trophy_set.name" :platform="hint.trophy_set.platform" />
+            </AppLink>
+            <!-- Badge then name in the markup; on a phone they stack with the name on top. -->
+            <div class="col-start-2 row-start-1 flex min-w-0 flex-col-reverse items-start gap-1 sm:flex-row sm:items-center sm:gap-1.5 sm:self-end">
+              <span
+                v-for="platform in hint.trophy_set.platform"
+                :key="platform"
+                class="inline-flex h-4 shrink-0 items-center rounded px-1.5 text-[10px] font-bold leading-none"
+                :class="platformBadgeClass(platform)"
+              >{{ platformLabel(platform) }}</span>
+              <AppLink :to="`/trophies/${hint.trophy_set.id}`" class="line-clamp-2 text-sm font-medium leading-5 text-slate-900 hover:underline sm:line-clamp-1">{{ hint.trophy_set.name }}</AppLink>
+            </div>
+            <div class="col-span-2 col-start-1 row-start-2 flex items-center gap-2 sm:col-span-1 sm:col-start-2 sm:self-start">
+              <span class="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:max-w-36">
+                <span class="block h-full rounded-full bg-sky-500" :style="{ width: `${hint.progress}%` }" />
+              </span>
+              <span class="shrink-0 text-xs font-semibold tabular-nums text-slate-900">{{ hint.progress }}%</span>
+            </div>
+            <div
+              v-if="hint.first_earned_at"
+              class="col-span-2 col-start-1 row-start-3 flex items-center justify-between gap-3 sm:col-span-1 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:block sm:text-right"
+            >
+              <div>
+                <p class="text-[11px] leading-4 text-slate-400">{{ $t('playCheck.hint.firstEarned') }}</p>
+                <LocalTime :value="hint.first_earned_at" format="day" class="block text-xs font-medium leading-5 tabular-nums text-slate-700" />
+              </div>
+              <span v-if="hint.headStart != null" class="inline-flex shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-amber-800 sm:mt-1">
+                {{ headStartLabel(hint.headStart) }}
+              </span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <template v-if="scored">
+      <!-- The platinum holders' own totals, with the shares this player is above shaded. -->
+      <div v-if="distribution.length" class="border-b border-slate-100 p-4 sm:p-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 class="text-sm font-semibold text-slate-900">{{ $t('playCheck.result.distribution.title') }}</h2>
+          <p class="text-xs text-slate-500">
+            <i18n-t keypath="playCheck.result.distribution.player" scope="global" tag="span">
+              <template #score><span class="font-semibold tabular-nums" :class="look!.text">{{ formatTotal(scored.score ?? 0) }}</span></template>
+            </i18n-t>
+          </p>
         </div>
+        <!-- Phones: the same table turned on its side (shares down), the player's total last. -->
+        <div class="mt-3 overflow-hidden rounded-lg border border-slate-200 sm:hidden">
+          <table class="w-full border-collapse text-xs tabular-nums">
+            <thead class="bg-slate-50">
+              <tr>
+                <th scope="col" class="border-r border-slate-200 px-3 py-2 text-left font-medium text-slate-500">{{ $t('playCheck.result.distribution.share') }}</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium text-slate-500">{{ $t('playCheck.result.distribution.atMost') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in distribution" :key="item.share" class="border-t border-slate-200">
+                <th scope="row" class="border-r border-slate-200 px-3 py-2 text-left font-semibold text-slate-600">{{ shareLabel(item.share) }}</th>
+                <td class="px-3 py-2 text-right text-sm font-semibold" :class="item.above ? look!.badge : 'text-slate-800'">{{ formatTotal(item.score) }}</td>
+              </tr>
+              <tr class="border-t-2 border-slate-200 bg-slate-50/70">
+                <th scope="row" class="border-r border-slate-200 px-3 py-2.5 text-left font-semibold text-slate-900">{{ $t('playCheck.result.distribution.you') }}</th>
+                <td class="px-3 py-2.5 text-right text-base font-bold" :class="look!.text">{{ formatTotal(scored.score ?? 0) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- From sm up: a bordered table, shares across, the row headers shaded. -->
+        <div class="mt-3 hidden overflow-x-auto rounded-lg border border-slate-200 sm:block">
+          <table class="w-full border-collapse text-center text-xs tabular-nums">
+            <thead class="bg-slate-50">
+              <tr>
+                <th scope="col" class="border-r border-slate-200 px-3 py-2 text-left font-medium whitespace-nowrap text-slate-500">
+                  {{ $t('playCheck.result.distribution.share') }}
+                </th>
+                <th
+                  v-for="item in distribution"
+                  :key="item.share"
+                  scope="col"
+                  class="border-r border-slate-200 px-2 py-2 font-semibold whitespace-nowrap text-slate-600 last:border-r-0"
+                >
+                  {{ shareLabel(item.share) }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-t border-slate-200">
+                <th scope="row" class="border-r border-slate-200 bg-slate-50 px-3 py-2.5 text-left font-medium whitespace-nowrap text-slate-500">
+                  {{ $t('playCheck.result.distribution.atMost') }}
+                </th>
+                <td
+                  v-for="item in distribution"
+                  :key="item.share"
+                  class="border-r border-slate-200 px-2 py-2.5 text-sm font-semibold last:border-r-0"
+                  :class="item.above ? look!.badge : 'text-slate-800'"
+                >
+                  {{ formatTotal(item.score) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="distribution.some(item => item.above)" class="mt-2 text-[11px] leading-4 text-slate-400">{{ $t('playCheck.result.distribution.note') }}</p>
       </div>
 
       <!-- Deductions per dimension, and how many of the game's patterns were broken. -->
@@ -170,6 +346,7 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
           <ToolsPlayCheckEvidence
             v-for="(item, index) in scored.evidence"
             :key="index"
+            :number="index + 1"
             :evidence="item"
             :base-trophies="result.base_trophies"
           />
@@ -203,7 +380,8 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
               <span class="truncate">{{ row.name }}</span>
               <span v-if="row.psn_group_id !== 'default'" class="shrink-0 rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-500">DLC</span>
             </p>
-            <LocalTime :value="row.earned_at" format="seconds" class="text-[11px] tabular-nums text-slate-500" />
+            <p v-if="row.detail" class="text-[11px] leading-4 text-slate-600">{{ row.detail }}</p>
+            <LocalTime :value="row.earned_at" format="seconds" class="block text-[11px] tabular-nums text-slate-400" />
           </div>
           <span v-if="row.gap_seconds != null" class="shrink-0 text-right tabular-nums text-slate-500">+{{ formatDuration(row.gap_seconds) }}</span>
         </li>
@@ -216,6 +394,7 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
       <p>
         <i18n-t v-if="result.model?.status === 'ready'" keypath="playCheck.result.model" scope="global" tag="span">
           <template #count>{{ fmt(result.model.reference_count) }}</template>
+          <template #version>{{ result.model.version }}</template>
           <template #date><LocalTime :value="result.model.built_at" format="day" /></template>
         </i18n-t>
         {{ $t('playCheck.result.disclaimer') }}

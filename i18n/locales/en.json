@@ -2087,11 +2087,11 @@
       },
       "match": {
         "title": "Check three kinds of pattern",
-        "body": "The player's trophy times are checked for which of these patterns they break."
+        "body": "The player's trophy times are checked against these patterns to see which ones they don't fit."
       },
       "score": {
         "title": "Deduct, then compare",
-        "body": "Each broken pattern deducts points, more for patterns more players follow. A trophy counts once per kind of pattern. The total is then compared with the platinum holders’ own deductions:"
+        "body": "Each pattern that doesn't fit deducts points, more for patterns more players follow. A trophy counts once per kind of pattern. The total is then compared with the platinum holders’ own deductions:"
       },
       "thresholds": {
         "normal": "Deductions at or below 99% of platinum holders",
@@ -2107,11 +2107,11 @@
     "dimensions": {
       "position": {
         "name": "Position",
-        "hint": "Where a trophy falls among the base game's trophies. Earlier or later than almost every platinum holder counts as broken."
+        "hint": "Where a trophy falls among the base game's trophies. Earlier or later than almost every platinum holder doesn't fit the pattern."
       },
       "order": {
         "name": "Order",
-        "hint": "Which of two trophies comes first. Almost every platinum holder gets them in the same order; the reverse counts as broken."
+        "hint": "Which of two trophies comes first. Almost every platinum holder gets them in the same order; the reverse doesn't fit the pattern."
       },
       "time": {
         "name": "Timing",
@@ -2129,41 +2129,68 @@
       },
       "abnormal": {
         "label": "Clearly abnormal",
-        "description": "Several trophies came in an order or at intervals that almost never happen. This is a statistical estimate, not a ruling on cheating."
+        "description": "Several trophies came in an order or at intervals that are very rare. This is a statistical estimate, not a ruling on cheating."
       }
     },
+    "scale": {
+      "title": "This game's platinum holders in three levels, by total deductions",
+      "share": {
+        "normal": "About 99% of platinum holders",
+        "unusual": "About 1% of platinum holders",
+        "abnormal": "Under 0.1% of platinum holders"
+      },
+      "atMost": "Total ≤ {score}",
+      "above": "Total > {score}",
+      "evidence": "and strong evidence on 3+ trophies",
+      "notAbnormal": "The total is above {score}, but fewer than 3 trophies have strong evidence, so it isn't marked clearly abnormal."
+    },
     "result": {
-      "normality": "Normality",
-      "normalityHint": "100 is in line with most platinum holders; below 30 is rarer than 1 in 1,000.",
       "percentile": {
         "none": "Deductions are at or below the median platinum holder.",
         "some": "Deductions are higher than {share} of platinum holders.",
         "all": "Deductions are higher than every platinum holder in the reference group."
       },
+      "distribution": {
+        "title": "Platinum holders' total deductions",
+        "share": "Share",
+        "atMost": "At most",
+        "max": "Max",
+        "player": "This player: {score}",
+        "you": "This player",
+        "note": "Shaded: the shares this player's total is above."
+      },
       "deductions": "Deductions",
-      "rules": "Broke {violated} of {count} patterns",
-      "ruleCount": "{violated} of {count} broken",
+      "rules": "Doesn't fit {violated} of {count} patterns",
+      "ruleCount": "{violated} of {count} don't fit",
       "counted": "A trophy is scored only once per kind of pattern, so only {count} count as evidence.",
       "evidence": "Evidence",
       "noEvidence": "Nothing stands out from most platinum holders.",
       "moreEvidence": "{count} weaker pieces of evidence aren't listed.",
-      "impossible": "Nearly impossible",
+      "impossible": "Unusually fast",
       "impossibleHint": "Over 10× faster than even the fastest players",
       "timeline": "Trophy timeline",
       "timelineCount": "{count} trophies",
       "flaggedCount": "{count} named in evidence",
-      "model": "Based on {count} platinum holders; model built {date}.",
+      "model": "Based on {count} platinum holders; model v{version}, built {date}.",
       "disclaimer": "A statistical estimate from trophy timestamps, not a ruling on cheating."
     },
     "evidence": {
-      "order": "Got “{second}” {observed} before “{first}”, while {share} of platinum holders got “{first}” first.",
+      "order": "Got “{second}” {observed} before “{first}”, while {share} of platinum holders got “{first}” first, usually {expected} earlier.",
+      "orderTogether": "Got “{second}” {observed} before “{first}”, while {share} of platinum holders got “{first}” first, usually within the same minute.",
       "gap": "Only {observed} between “{first}” and “{second}”, while {share} of platinum holders took at least {expected}.",
       "duration": "Only {observed} from the first trophy to platinum, while {share} of platinum holders took at least {expected}.",
       "position_early": "“{first}” was trophy no. {observed} in the base game, while {share} of platinum holders got it no earlier than no. {expected} (out of {total}).",
       "position_late": "“{first}” was trophy no. {observed} in the base game, while {share} of platinum holders got it by no. {expected} (out of {total})."
     },
     "hint": {
-      "stack": "This player also has {progress}% on {name} ({platform}), starting {date}. If the two versions share saves, early trophies here may come from that save."
+      "title": "Also played another edition",
+      "note": "If the two editions share saves, early trophies here may come from that save.",
+      "firstEarned": "First trophy",
+      "earlier": "Started before this one",
+      "earlierDays": {
+        "one": "1 day before this one",
+        "other": "{count} days before this one"
+      }
     },
     "status": {
       "not_hot": "This game has fewer than {count} platinum holders, too few to learn reliable patterns.",
@@ -2183,7 +2210,30 @@
     "syncFirst": "Sync now",
     "setNotFound": "Trophy set not found.",
     "backToGames": "Pick another game",
-    "failed": "The check didn't go through. Please try again later."
+    "failed": "The check didn't go through. Please try again later.",
+    "notice": {
+      "title": "Before you check",
+      "lead": "Before your first check, please confirm the following.",
+      "reference": {
+        "title": "For reference only",
+        "body": "A result is not a verdict. Please don't take it too seriously."
+      },
+      "basis": {
+        "title": "A statistical estimate",
+        "body": "Modeled on big data (the trophy times of players who already have the platinum), it measures how rare a timeline is, not whether anyone cheated."
+      },
+      "coverage": {
+        "title": "Popular games only",
+        "body": "Only games with at least {count} platinum holders have a model; others can't be checked yet."
+      },
+      "feedback": {
+        "title": "Always improving",
+        "body": "We keep improving the algorithm. If something looks wrong, {link}."
+      },
+      "feedbackLink": "let us know",
+      "progress": "{checked} of {total} confirmed",
+      "continue": "Continue"
+    }
   },
   "tierlist": {
     "title": "Tier list",

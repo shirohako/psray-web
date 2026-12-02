@@ -4,19 +4,31 @@ import type { PlayCheckEvidence } from '~/services/playCheck'
 
 /**
  * One piece of evidence: the pattern the player broke, in a sentence built
- * from its numbers (`playCheck.evidence.<kind>`), and the trophies it names.
+ * from its numbers (`playCheck.evidence.<kind>`), and the trophies it names
+ * with their descriptions.
  */
-const props = defineProps<{ evidence: PlayCheckEvidence; baseTrophies: number }>()
+const props = defineProps<{
+  evidence: PlayCheckEvidence
+  baseTrophies: number
+  /** Its place in the list, from 1, so the items can be counted and referred to. */
+  number: number
+}>()
 
 const { locale } = useI18n()
 
 const share = computed(() => sharePercent(props.evidence.share, locale.value))
 const names = computed(() => props.evidence.trophies.map(trophy => trophy.name))
+
+/** An order pair usually unlocked within a minute reads "almost always together", not "0 s apart". */
+const keypath = computed(() => (props.evidence.kind === 'order' && props.evidence.expected < 60
+  ? 'playCheck.evidence.orderTogether'
+  : `playCheck.evidence.${props.evidence.kind}`))
 </script>
 
 <template>
   <li class="space-y-2 px-4 py-3 sm:px-5">
     <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span class="inline-grid h-5 min-w-5 place-items-center rounded-md bg-slate-900 px-1 font-semibold tabular-nums text-white">{{ number }}</span>
       <span class="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-medium text-slate-600">
         {{ $t(`playCheck.dimensions.${evidence.dimension}.name`) }}
       </span>
@@ -30,7 +42,7 @@ const names = computed(() => props.evidence.trophies.map(trophy => trophy.name))
       </span>
     </div>
 
-    <i18n-t :keypath="`playCheck.evidence.${evidence.kind}`" scope="global" tag="p" class="text-sm leading-6 text-slate-700">
+    <i18n-t :keypath="keypath" scope="global" tag="p" class="text-sm leading-6 text-slate-700">
       <template #first><span class="font-medium text-slate-900">{{ names[0] }}</span></template>
       <template #second><span class="font-medium text-slate-900">{{ names[1] }}</span></template>
       <template #share><span class="font-medium tabular-nums">{{ share }}</span></template>
@@ -39,19 +51,20 @@ const names = computed(() => props.evidence.trophies.map(trophy => trophy.name))
       <template #total>{{ baseTrophies }}</template>
     </i18n-t>
 
-    <ul v-if="evidence.trophies.length" class="flex flex-wrap gap-2">
+    <ul v-if="evidence.trophies.length" class="grid gap-2 sm:grid-cols-2">
       <li
         v-for="trophy in evidence.trophies"
         :key="trophy.id"
-        class="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-slate-100 bg-slate-50/70 py-1 pr-2.5 pl-1"
+        class="flex min-w-0 items-start gap-2.5 rounded-md border border-slate-100 bg-slate-50/70 p-2"
       >
-        <img :src="trophy.icon_url" :alt="trophy.name" class="size-8 shrink-0 rounded bg-slate-100 object-cover" loading="lazy">
-        <div class="min-w-0 text-xs">
-          <p class="flex items-center gap-1 truncate font-medium text-slate-800">
+        <img :src="trophy.icon_url" :alt="trophy.name" class="size-10 shrink-0 rounded bg-slate-100 object-cover" loading="lazy">
+        <div class="min-w-0 flex-1 text-xs">
+          <p class="flex items-center gap-1 font-medium text-slate-800">
             <LucideIcon :icon="Trophy" class="size-3 shrink-0" :class="trophyTierColor(trophy.type)" />
             <span class="truncate">{{ trophy.name }}</span>
           </p>
-          <LocalTime :value="trophy.earned_at" format="seconds" class="text-[11px] tabular-nums text-slate-500" />
+          <p v-if="trophy.detail" class="mt-0.5 leading-5 text-slate-600">{{ trophy.detail }}</p>
+          <LocalTime :value="trophy.earned_at" format="seconds" class="mt-0.5 block text-[11px] tabular-nums text-slate-500" />
         </div>
       </li>
     </ul>

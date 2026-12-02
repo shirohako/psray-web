@@ -12,7 +12,6 @@ import {
   adminPsnTotals,
   adminMailPlaceholder,
   adminParseTrophySetIds,
-  adminParseTrophySetRef,
   adminQuery,
   adminTipChanges,
   adminUtf8Bytes,
@@ -95,14 +94,6 @@ describe('admin contract helpers', () => {
       invalid: ['0', 'NPWR12345_00', '7a'],
     })
     expect(adminParseTrophySetIds('  ')).toEqual({ ids: [], invalid: [] })
-  })
-  it('reads the play check trophy set from an ID, an NPWR ID or a trophy page link', () => {
-    expect(adminParseTrophySetRef(' 5638 ')).toBe('5638')
-    expect(adminParseTrophySetRef('npwr12518_00')).toBe('NPWR12518_00')
-    expect(adminParseTrophySetRef('https://psray.net/zh-Hans/trophies/5638?lang=ja')).toBe('5638')
-    expect(adminParseTrophySetRef('God of War')).toBeNull()
-    expect(adminParseTrophySetRef('5638 12')).toBeNull()
-    expect(adminParseTrophySetRef('')).toBeNull()
   })
   it('measures penalty reasons in UTF-8 bytes', () => {
     expect(adminUtf8Bytes('cheat')).toBe(5)

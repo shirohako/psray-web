@@ -36,48 +36,6 @@ export const PURGE_CATEGORIES: { key: PurgeCategory; label: string; note: string
 ]
 /** The API saves evidence for at most this many trophy sets per ban. */
 export const BAN_EVIDENCE_MAX = 20
-/** Play check verdicts: label, what it means, and the colours of its badge. */
-export const PLAY_CHECK_VERDICTS: Record<
-  'normal' | 'unusual' | 'abnormal',
-  { label: string; note: string; tone: string }
-> = {
-  normal: {
-    label: '正常',
-    note: '时间线和绝大多数白金玩家一致。',
-    tone: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  },
-  unusual: {
-    label: '少见',
-    note: '比 99% 的白金玩家更异常，但证据不足以说明不是正常游玩；速通玩家常落在这一档。',
-    tone: 'border-amber-200 bg-amber-50 text-amber-900',
-  },
-  abnormal: {
-    label: '不是正常在玩',
-    note: '比 99.9% 的白金玩家更异常，且多个奖杯有强证据。是否作弊请看证据判断。',
-    tone: 'border-red-200 bg-red-50 text-red-900',
-  },
-}
-/** Why a play check could not score, by `status`. */
-export const PLAY_CHECK_STATUS_NOTES: Record<string, string> = {
-  not_hot: '这个奖杯组不是热门组（站内白金不到 2000 人），样本不够，没有模型。',
-  no_model: '这个奖杯组还没有建模。模型每月 1 日重建，也可以在服务器上执行 trophy:build-play-models。',
-  save_import:
-    '这个游戏有大量玩家一次性解锁成片奖杯（可以导入旧版本存档），成片解锁在这里是正常现象，所以不评分。',
-  insufficient: '这个奖杯组的参考玩家不足，不评分。',
-  no_trophies: '该玩家在这个奖杯组没有带获得时间的奖杯。',
-  timestamps_incomplete: '该玩家在这个奖杯组有奖杯缺获得时间，无法判定。',
-}
-/**
- * A trophy set typed into the play check: a database ID, an NPWR ID, or a
- * `/trophies/{id}` link. Returns what the API takes, or `null` when it is none
- * of them.
- */
-export function adminParseTrophySetRef(text: string): string | null {
-  const value = text.trim()
-  if (/^\d+$/.test(value)) return value
-  if (/^NPWR\d+_\d+$/i.test(value)) return value.toUpperCase()
-  return /\/trophies\/(\d+)(?:[/?#]|$)/.exec(value)?.[1] ?? null
-}
 /**
  * Read evidence trophy-set IDs from free text: plain IDs or pasted trophy
  * page links (`/trophies/123`), separated by spaces, commas or new lines.

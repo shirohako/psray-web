@@ -19,21 +19,23 @@ const platinumGoal = fmt(PLAY_CHECK_MIN_PLATINUM)
       <LucideIcon :icon="ChevronRight" class="size-4 shrink-0 text-slate-400 transition group-open/how:rotate-90" />
     </summary>
 
-    <!-- Three steps, joined by a line down the numbers. -->
-    <ol class="mt-5 space-y-7">
-      <li class="relative flex gap-3.5 before:absolute before:top-8 before:-bottom-5 before:left-3 before:w-px before:bg-slate-200">
+    <!-- Three steps. From sm up the body sits beside the number, with a line down
+         the numbers; on a phone the number goes on the title's line and the body
+         takes the full width under it. -->
+    <ol class="mt-5 space-y-6 sm:space-y-7">
+      <li class="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 sm:items-start sm:gap-x-3.5 sm:before:absolute sm:before:top-8 sm:before:-bottom-5 sm:before:left-3 sm:before:w-px sm:before:bg-slate-200">
         <span class="relative grid size-6 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">1</span>
-        <div class="min-w-0 flex-1">
-          <h3 class="text-sm font-semibold leading-6 text-slate-900">{{ $t('playCheck.how.model.title') }}</h3>
-          <p class="mt-1 text-sm leading-6 text-slate-600">{{ $t('playCheck.how.model.body', { count: platinumGoal }) }}</p>
+        <h3 class="text-sm font-semibold leading-6 text-slate-900">{{ $t('playCheck.how.model.title') }}</h3>
+        <div class="col-span-2 mt-1.5 sm:col-span-1 sm:col-start-2 sm:mt-1">
+          <p class="text-sm leading-6 text-slate-600">{{ $t('playCheck.how.model.body', { count: platinumGoal }) }}</p>
         </div>
       </li>
 
-      <li class="relative flex gap-3.5 before:absolute before:top-8 before:-bottom-5 before:left-3 before:w-px before:bg-slate-200">
+      <li class="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 sm:items-start sm:gap-x-3.5 sm:before:absolute sm:before:top-8 sm:before:-bottom-5 sm:before:left-3 sm:before:w-px sm:before:bg-slate-200">
         <span class="relative grid size-6 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">2</span>
-        <div class="min-w-0 flex-1">
-          <h3 class="text-sm font-semibold leading-6 text-slate-900">{{ $t('playCheck.how.match.title') }}</h3>
-          <p class="mt-1 text-sm leading-6 text-slate-600">{{ $t('playCheck.how.match.body') }}</p>
+        <h3 class="text-sm font-semibold leading-6 text-slate-900">{{ $t('playCheck.how.match.title') }}</h3>
+        <div class="col-span-2 mt-1.5 sm:col-span-1 sm:col-start-2 sm:mt-1">
+          <p class="text-sm leading-6 text-slate-600">{{ $t('playCheck.how.match.body') }}</p>
           <ul class="mt-3 grid gap-2.5 sm:grid-cols-3">
             <li v-for="dimension in PLAY_CHECK_DIMENSIONS" :key="dimension" class="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
               <p class="flex items-center gap-2 text-[13px] font-semibold text-slate-800">
@@ -48,23 +50,24 @@ const platinumGoal = fmt(PLAY_CHECK_MIN_PLATINUM)
         </div>
       </li>
 
-      <li class="flex gap-3.5">
-        <span class="grid size-6 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">3</span>
-        <div class="min-w-0 flex-1">
-          <h3 class="text-sm font-semibold leading-6 text-slate-900">{{ $t('playCheck.how.score.title') }}</h3>
-          <p class="mt-1 text-sm leading-6 text-slate-600">{{ $t('playCheck.how.score.body') }}</p>
-          <!-- The verdict ladder: badge, then the bar it has to clear. -->
-          <dl class="mt-3 grid grid-cols-[max-content_1fr] items-center gap-x-3 gap-y-2.5 rounded-lg border border-slate-200 p-3">
-            <template v-for="verdict in PLAY_CHECK_VERDICT_ORDER" :key="verdict">
+      <li class="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 sm:items-start sm:gap-x-3.5">
+        <span class="relative grid size-6 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">3</span>
+        <h3 class="text-sm font-semibold leading-6 text-slate-900">{{ $t('playCheck.how.score.title') }}</h3>
+        <div class="col-span-2 mt-1.5 sm:col-span-1 sm:col-start-2 sm:mt-1">
+          <p class="text-sm leading-6 text-slate-600">{{ $t('playCheck.how.score.body') }}</p>
+          <!-- The verdict ladder: badge, then the bar it has to clear. Two columns from
+               sm up; on a phone each badge sits over its bar. -->
+          <dl class="mt-3 space-y-3 rounded-lg border border-slate-200 p-3 sm:grid sm:grid-cols-[max-content_1fr] sm:items-center sm:gap-x-3 sm:gap-y-2.5 sm:space-y-0">
+            <div v-for="verdict in PLAY_CHECK_VERDICT_ORDER" :key="verdict" class="space-y-1 sm:contents">
               <dt
-                class="inline-flex items-center gap-1 justify-self-start rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
+                class="inline-flex items-center gap-1 justify-self-start rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                 :class="PLAY_CHECK_VERDICT_LOOKS[verdict].badge"
               >
                 <LucideIcon :icon="PLAY_CHECK_VERDICT_LOOKS[verdict].icon" class="size-3.5" />
                 {{ $t(`playCheck.verdict.${verdict}.label`) }}
               </dt>
               <dd class="text-[13px] leading-5 text-slate-600">{{ $t(`playCheck.how.thresholds.${verdict}`) }}</dd>
-            </template>
+            </div>
           </dl>
         </div>
       </li>

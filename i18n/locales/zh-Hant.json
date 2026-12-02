@@ -2083,15 +2083,15 @@
       "title": "怎麼判斷的",
       "model": {
         "title": "建立參照",
-        "body": "白金人數在 {count} 以上的遊戲，每月取最多 1 萬名白金玩家的獲得時間建立一次模型，只保留 99% 以上的玩家都遵守的規律。"
+        "body": "白金人數在 {count} 以上的遊戲，每月取最多 1 萬名白金玩家的獲得時間建立一次模型，只保留 99% 以上的玩家都符合的規律。"
       },
       "match": {
         "title": "對照三類規律",
-        "body": "檢查這位玩家的獲得時間違反了其中哪些規律。"
+        "body": "看這位玩家的獲得時間和其中哪些規律不符合。"
       },
       "score": {
         "title": "扣分，再和白金玩家比",
-        "body": "違反一條規律就扣分，這條規律遵守的人越多，扣得越多；同一個獎盃在同一類規律裡只算一次。總扣分再和白金玩家自己的扣分比較："
+        "body": "每有一條規律不符合就扣分，符合這條規律的人越多，扣得越多；同一個獎盃在同一類規律裡只算一次。總扣分再和白金玩家自己的扣分比較："
       },
       "thresholds": {
         "normal": "扣分不高於 99% 的白金玩家",
@@ -2107,11 +2107,11 @@
     "dimensions": {
       "position": {
         "name": "獲得位置",
-        "hint": "某個獎盃是本體第幾個拿到的。比幾乎所有白金玩家都早、或都晚，就算違反。"
+        "hint": "某個獎盃是本體第幾個拿到的。如果比幾乎所有白金玩家都早或都晚，就記為不符合。"
       },
       "order": {
         "name": "先後順序",
-        "hint": "兩個獎盃誰先誰後。幾乎所有白金玩家都按同一個順序拿，反過來就算違反。"
+        "hint": "兩個獎盃誰先誰後。幾乎所有白金玩家都按同一個順序拿，順序相反時記為不符合。"
       },
       "time": {
         "name": "時間間隔",
@@ -2129,41 +2129,68 @@
       },
       "abnormal": {
         "label": "明顯異常",
-        "description": "有多處幾乎不可能出現的獲得順序或間隔。這只是統計推斷，不是作弊認定。"
+        "description": "有多處極少出現的獲得順序或間隔。這只是統計推斷，不是作弊認定。"
       }
     },
+    "scale": {
+      "title": "這款遊戲的白金玩家，按總扣分分成三檔",
+      "share": {
+        "normal": "約 99% 的白金玩家",
+        "unusual": "約 1% 的白金玩家",
+        "abnormal": "不到 0.1% 的白金玩家"
+      },
+      "atMost": "總扣分 ≤ {score}",
+      "above": "總扣分 > {score}",
+      "evidence": "且至少 3 個獎盃有強證據",
+      "notAbnormal": "總扣分已超過 {score}，但有強證據的獎盃不到 3 個，所以沒有判為明顯異常。"
+    },
     "result": {
-      "normality": "正常度",
-      "normalityHint": "100 和大多數白金玩家一樣；低於 30 是千分之一都不到的情況。",
       "percentile": {
         "none": "扣分不高於白金玩家的中位數。",
         "some": "扣分高於 {share} 的白金玩家。",
         "all": "扣分高於全部參考的白金玩家。"
       },
+      "distribution": {
+        "title": "白金玩家的總扣分",
+        "share": "比例",
+        "atMost": "總扣分不超過",
+        "max": "最高",
+        "player": "這位玩家：{score}",
+        "you": "這位玩家",
+        "note": "標色的是這位玩家超過的部分。"
+      },
       "deductions": "扣分",
-      "rules": "共 {count} 條規律，違反了 {violated} 條",
-      "ruleCount": "違反 {violated} / {count} 條",
+      "rules": "共 {count} 條規律，{violated} 條不符合",
+      "ruleCount": "{violated} / {count} 條不符合",
       "counted": "同一個獎盃在同一類規律裡只計一次分，所以只有 {count} 條計入證據。",
       "evidence": "證據",
       "noEvidence": "沒有發現和大多數白金玩家明顯不同的地方。",
       "moreEvidence": "另有 {count} 條較弱的證據沒有列出。",
-      "impossible": "幾乎不可能",
+      "impossible": "快得罕見",
       "impossibleHint": "比最快的那批玩家還快 10 倍以上",
       "timeline": "獲得時間線",
       "timelineCount": "{count} 個獎盃",
       "flaggedCount": "{count} 個被證據點名",
-      "model": "參考了 {count} 名白金玩家，模型建於 {date}。",
+      "model": "參考了 {count} 名白金玩家，模型版本 v{version}，建於 {date}。",
       "disclaimer": "這是根據獎盃獲得時間做的統計推斷，不是作弊認定。"
     },
     "evidence": {
-      "order": "「{second}」比「{first}」早 {observed} 拿到，而 {share} 的白金玩家都是先拿「{first}」。",
+      "order": "「{second}」比「{first}」早 {observed} 拿到，而 {share} 的白金玩家都是先拿「{first}」，兩者通常相隔 {expected}。",
+      "orderTogether": "「{second}」比「{first}」早 {observed} 拿到，而 {share} 的白金玩家都是先拿「{first}」，兩者通常幾乎同時拿到。",
       "gap": "「{first}」和「{second}」只隔了 {observed}，而 {share} 的白金玩家至少隔了 {expected}。",
       "duration": "從第一個獎盃到白金只用了 {observed}，而 {share} 的白金玩家至少用了 {expected}。",
       "position_early": "「{first}」是本體第 {observed} 個拿到的，而 {share} 的白金玩家不早於第 {expected} 個（本體共 {total} 個）。",
       "position_late": "「{first}」是本體第 {observed} 個拿到的，而 {share} 的白金玩家不晚於第 {expected} 個（本體共 {total} 個）。"
     },
     "hint": {
-      "stack": "這位玩家在 {name}（{platform}）上也有 {progress}% 的進度，最早的獎盃在 {date}。如果兩個版本能繼承存檔，這裡提前出現的獎盃可能來自舊存檔。"
+      "title": "這位玩家也玩過其他版本",
+      "note": "如果兩個版本能繼承存檔，這裡提前出現的獎盃可能來自舊存檔。",
+      "firstEarned": "最早的獎盃",
+      "earlier": "比這個版本先開始",
+      "earlierDays": {
+        "one": "比這個版本早 1 天",
+        "other": "比這個版本早 {count} 天"
+      }
     },
     "status": {
       "not_hot": "這款遊戲的白金玩家還不到 {count} 人，統計不出可靠的規律。",
@@ -2183,7 +2210,30 @@
     "syncFirst": "去同步",
     "setNotFound": "找不到這個獎盃組。",
     "backToGames": "選擇其他遊戲",
-    "failed": "檢測失敗，請稍後再試。"
+    "failed": "檢測失敗，請稍後再試。",
+    "notice": {
+      "title": "使用前請確認",
+      "lead": "第一次檢測前，請確認以下幾點。",
+      "reference": {
+        "title": "僅供參考",
+        "body": "檢測結果不是定論，請勿較真。"
+      },
+      "basis": {
+        "title": "統計推斷",
+        "body": "基於大數據（已取得白金玩家的獲得時間）建模，衡量的是軌跡的罕見程度，而非作弊與否。"
+      },
+      "coverage": {
+        "title": "僅限熱門遊戲",
+        "body": "只為白金玩家達 {count} 人以上的遊戲建立模型，其他遊戲暫時無法檢測。"
+      },
+      "feedback": {
+        "title": "持續改進",
+        "body": "我們在不斷優化演算法，如有問題可以{link}。"
+      },
+      "feedbackLink": "向我們回饋",
+      "progress": "已確認 {checked} / {total}",
+      "continue": "確認並繼續"
+    }
   },
   "tierlist": {
     "title": "Tier 榜單",

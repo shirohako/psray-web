@@ -14,7 +14,6 @@ import {
   PanelLeftOpen,
   Settings,
   Plug,
-  ScanSearch,
   Database,
   Mail,
   FileStack,
@@ -57,7 +56,6 @@ const groups = [
     label: '用户管理',
     items: [
       { name: '反作弊', to: '/admin/bans', icon: Ban },
-      { name: '游玩检测', to: '/admin/play-check', icon: ScanSearch },
       { name: '用户数据', to: '/admin/user-data', icon: Database },
       { name: '用户反馈', to: '/admin/feedback', icon: MessagesSquare },
     ],

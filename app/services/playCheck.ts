@@ -46,6 +46,8 @@ export interface PlayCheckTrophy {
   id: number
   psn_trophy_id: number
   name: string
+  /** Description in the viewer's language; null when the trophy has none. */
+  detail: string | null
   type: TrophyType
   icon_url: string
   earned_at: string | null
@@ -59,6 +61,7 @@ export interface PlayCheckEvidence {
   /** At least 10× faster than the fastest players. */
   hard: boolean
   observed: number
+  /** For `order`: how far apart the two trophies usually are (reference players' median, seconds). */
   expected: number
   /** Share of reference players who follow the pattern, 0–1. */
   share: number
@@ -77,7 +80,7 @@ export interface PlayCheckTimelineEntry extends PlayCheckTrophy {
 /** The player also has progress on another edition of the same game. */
 export interface PlayCheckHint {
   type: 'stack_progress'
-  trophy_set: { id: number; name: string; platform: string[] }
+  trophy_set: { id: number; name: string; platform: string[]; icon_url: string }
   progress: number
   first_earned_at: string | null
   last_earned_at: string | null
@@ -104,18 +107,23 @@ export interface PlayCheckResult {
   } | null
   model: {
     status: 'ready' | 'save_import' | 'insufficient'
+    /** Algorithm version: goes up only when the method changes (older models are then dropped); monthly rebuilds keep it. */
+    version: number
     reference_count: number
     burst_rate: number
     /** Patterns in the model per dimension; `null` unless the model is ready. */
     rule_counts: Record<PlayCheckDimension, number> | null
+    /**
+     * Reference platinum holders' own total deductions: `share` of them are at
+     * or below `score` (`share` 1 is the highest). `null` unless the model is ready.
+     */
+    score_quantiles: { share: number, score: number }[] | null
     built_at: string | null
   } | null
   hints: PlayCheckHint[]
   timeline: PlayCheckTimelineEntry[]
   // Present only when `status === 'ok'`.
   verdict?: PlayCheckVerdict
-  /** 0–100, higher is more like everyone else. */
-  normality?: number
   /** Highest reference quantile the score is above (0 = at or below the median). */
   percentile?: number
   score?: number
