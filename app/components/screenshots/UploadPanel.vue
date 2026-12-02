@@ -123,7 +123,7 @@ async function uploadOne(item: QueueItem): Promise<string | null> {
       return item.error
     }
     const field = error instanceof ApiError && error.isValidation ? Object.values(error.fieldErrors())[0] : undefined
-    item.error = field ?? errorText(error) ?? t('errors.title')
+    item.error = field ?? errorText(error) ?? t('errors.generic.title')
     const code = error instanceof ApiError ? error.code : null
     return code === 'SCREENSHOT_QUOTA_EXCEEDED' || code === 'TOO_MANY_REQUESTS' ? item.error : null
   }

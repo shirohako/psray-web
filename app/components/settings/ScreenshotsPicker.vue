@@ -57,7 +57,7 @@ async function load(reset = false) {
     totalPages.value = response.meta?.total_pages ?? next
   }
   catch (err) {
-    error.value = errorText(err) ?? t('errors.title')
+    error.value = errorText(err) ?? t('errors.generic.title')
   }
   finally {
     loading.value = false
