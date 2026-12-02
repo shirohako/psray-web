@@ -15,12 +15,26 @@ const { locale } = useI18n()
 const scored = computed(() => (props.result.status === 'ok' && props.result.verdict ? props.result : null))
 const look = computed(() => (scored.value ? PLAY_CHECK_VERDICT_LOOKS[scored.value.verdict!] : null))
 
-/** Each dimension's deduction and its share of the total, for the bars. */
+/** Patterns the game's model has and how many the player broke, per dimension; null if either is missing. */
+const ruleCounts = computed(() => {
+  const total = props.result.model?.rule_counts
+  const violated = scored.value?.violation_counts
+  return total && violated ? { total, violated } : null
+})
+const rules = computed(() => (ruleCounts.value
+  ? { total: playCheckRuleTotal(ruleCounts.value.total), violated: playCheckRuleTotal(ruleCounts.value.violated) }
+  : null))
+
+/** Each dimension's deduction and its broken / all patterns. */
 const dimensions = computed(() => {
   const values = scored.value?.dimensions
   if (!values) return []
-  const total = Math.max(1, ...PLAY_CHECK_DIMENSIONS.map(key => values[key]))
-  return PLAY_CHECK_DIMENSIONS.map(key => ({ key, points: values[key], width: (values[key] / total) * 100 }))
+  const counts = ruleCounts.value
+  return PLAY_CHECK_DIMENSIONS.map(key => ({
+    key,
+    points: values[key],
+    rules: counts ? { total: counts.total[key], violated: counts.violated[key] } : null,
+  }))
 })
 
 const percentile = computed(() => {
@@ -69,6 +83,22 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
       </div>
     </header>
 
+    <!-- Other editions the player has progress on: maybe an imported save.
+         Shown before the verdict so it's read as context for it. -->
+    <ul v-if="result.hints.length" class="space-y-2 border-b border-slate-100 p-4 sm:px-5">
+      <li v-for="hint in result.hints" :key="hint.trophy_set.id" class="flex items-start gap-2.5 rounded-md bg-sky-50/70 p-3 text-xs leading-5 text-slate-600">
+        <LucideIcon :icon="Layers" class="mt-0.5 size-4 shrink-0 text-sky-600" />
+        <i18n-t keypath="playCheck.hint.stack" scope="global" tag="p">
+          <template #name>
+            <AppLink :to="`/trophies/${hint.trophy_set.id}`" class="font-medium text-slate-900 hover:underline">{{ hint.trophy_set.name }}</AppLink>
+          </template>
+          <template #platform>{{ hint.trophy_set.platform.map(platformLabel).join(' / ') }}</template>
+          <template #progress>{{ hint.progress }}</template>
+          <template #date><LocalTime :value="hint.first_earned_at" format="day" /></template>
+        </i18n-t>
+      </li>
+    </ul>
+
     <!-- Not scored: say why. -->
     <div v-if="!scored" class="flex items-start gap-3 p-4 text-sm leading-6 text-slate-600">
       <LucideIcon :icon="CircleSlash" class="mt-1 size-4 shrink-0 text-slate-400" />
@@ -98,18 +128,38 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
         </div>
       </div>
 
-      <!-- Deductions per dimension -->
-      <div class="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-3 sm:p-5">
-        <div v-for="dimension in dimensions" :key="dimension.key" class="space-y-1.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <span class="text-xs font-medium text-slate-700">{{ $t(`playCheck.dimensions.${dimension.key}.name`) }}</span>
-            <span class="text-sm font-semibold tabular-nums" :class="dimension.points > 0 ? 'text-slate-900' : 'text-slate-400'">−{{ formatPoints(dimension.points) }}</span>
-          </div>
-          <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div class="h-full rounded-full bg-slate-700" :style="{ width: `${dimension.width}%` }" />
-          </div>
-          <p class="text-[11px] leading-4 text-slate-400">{{ $t(`playCheck.dimensions.${dimension.key}.hint`) }}</p>
+      <!-- Deductions per dimension, and how many of the game's patterns were broken. -->
+      <div class="border-b border-slate-100 p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 class="text-sm font-semibold text-slate-900">{{ $t('playCheck.result.deductions') }}</h2>
+          <p v-if="rules" class="text-xs tabular-nums text-slate-500">
+            <i18n-t keypath="playCheck.result.rules" scope="global" tag="span">
+              <template #count>{{ fmt(rules.total) }}</template>
+              <template #violated><span class="font-semibold text-slate-900">{{ fmt(rules.violated) }}</span></template>
+            </i18n-t>
+          </p>
         </div>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div v-for="dimension in dimensions" :key="dimension.key" class="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-xs font-medium text-slate-700">{{ $t(`playCheck.dimensions.${dimension.key}.name`) }}</span>
+              <span class="text-sm font-semibold tabular-nums" :class="dimension.points > 0 ? 'text-slate-900' : 'text-slate-400'">−{{ formatPoints(dimension.points) }}</span>
+            </div>
+            <p v-if="dimension.rules" class="text-[11px] leading-4 tabular-nums text-slate-500">
+              <i18n-t keypath="playCheck.result.ruleCount" scope="global" tag="span">
+                <template #count>{{ fmt(dimension.rules.total) }}</template>
+                <template #violated>
+                  <span :class="dimension.rules.violated > 0 ? 'font-semibold text-slate-900' : ''">{{ fmt(dimension.rules.violated) }}</span>
+                </template>
+              </i18n-t>
+            </p>
+            <p class="text-[11px] leading-4 text-slate-400">{{ $t(`playCheck.dimensions.${dimension.key}.hint`) }}</p>
+          </div>
+        </div>
+        <!-- Broken patterns outnumber the evidence: say why. -->
+        <p v-if="rules && rules.violated > (scored.evidence_total ?? 0)" class="mt-3 text-[11px] leading-4 text-slate-500">
+          {{ $t('playCheck.result.counted', { count: fmt(scored.evidence_total ?? 0) }) }}
+        </p>
       </div>
 
       <!-- Evidence -->
@@ -127,21 +177,6 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
         <p v-if="hiddenEvidence" class="px-4 pb-4 text-xs text-slate-400 sm:px-5">{{ $t('playCheck.result.moreEvidence', { count: hiddenEvidence }) }}</p>
       </div>
     </template>
-
-    <!-- Other editions the player has progress on: maybe an imported save. -->
-    <ul v-if="result.hints.length" class="space-y-2 border-b border-slate-100 p-4 sm:px-5">
-      <li v-for="hint in result.hints" :key="hint.trophy_set.id" class="flex items-start gap-2.5 rounded-md bg-sky-50/70 p-3 text-xs leading-5 text-slate-600">
-        <LucideIcon :icon="Layers" class="mt-0.5 size-4 shrink-0 text-sky-600" />
-        <i18n-t keypath="playCheck.hint.stack" scope="global" tag="p">
-          <template #name>
-            <AppLink :to="`/trophies/${hint.trophy_set.id}`" class="font-medium text-slate-900 hover:underline">{{ hint.trophy_set.name }}</AppLink>
-          </template>
-          <template #platform>{{ hint.trophy_set.platform.map(platformLabel).join(' / ') }}</template>
-          <template #progress>{{ hint.progress }}</template>
-          <template #date><LocalTime :value="hint.first_earned_at" format="day" /></template>
-        </i18n-t>
-      </li>
-    </ul>
 
     <!-- Timeline -->
     <details v-if="result.timeline.length" class="group border-b border-slate-100">

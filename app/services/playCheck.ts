@@ -106,6 +106,8 @@ export interface PlayCheckResult {
     status: 'ready' | 'save_import' | 'insufficient'
     reference_count: number
     burst_rate: number
+    /** Patterns in the model per dimension; `null` unless the model is ready. */
+    rule_counts: Record<PlayCheckDimension, number> | null
     built_at: string | null
   } | null
   hints: PlayCheckHint[]
@@ -118,7 +120,9 @@ export interface PlayCheckResult {
   percentile?: number
   score?: number
   dimensions?: Record<PlayCheckDimension, number>
+  /** Patterns broken, before each trophy is counted once per dimension. */
   violations?: number
+  violation_counts?: Record<PlayCheckDimension, number>
   /** Evidence found in all; `evidence` keeps the strongest few. */
   evidence_total?: number
   evidence?: PlayCheckEvidence[]

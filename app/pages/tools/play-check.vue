@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ChevronRight, Info, Loader, RefreshCw, ScanSearch, Search } from 'lucide'
+import { ArrowLeft, ChevronRight, Loader, RefreshCw, ScanSearch, Search } from 'lucide'
 import { usePlayCheck, type PlayCheckGames, type PlayCheckResult } from '~/services/playCheck'
 import { ApiError } from '~/utils/ApiError'
 
@@ -168,24 +168,8 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
         </button>
       </form>
 
-      <details class="group mt-4 text-xs leading-5 text-slate-500">
-        <summary class="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-slate-600 transition hover:text-slate-900 [&::-webkit-details-marker]:hidden">
-          <LucideIcon :icon="Info" class="size-3.5" />
-          {{ $t('playCheck.how.title') }}
-          <LucideIcon :icon="ChevronRight" class="size-3 transition group-open:rotate-90" />
-        </summary>
-        <div class="mt-2 space-y-2 rounded-lg bg-slate-50 p-3">
-          <p>{{ $t('playCheck.how.reference', { count: platinumGoal }) }}</p>
-          <ul class="list-disc space-y-1 pl-4">
-            <li v-for="dimension in PLAY_CHECK_DIMENSIONS" :key="dimension">
-              <span class="font-medium text-slate-700">{{ $t(`playCheck.dimensions.${dimension}.name`) }}</span>
-              — {{ $t(`playCheck.dimensions.${dimension}.hint`) }}
-            </li>
-          </ul>
-          <p>{{ $t('playCheck.how.scoring') }}</p>
-          <p>{{ $t('playCheck.how.excluded') }}</p>
-        </div>
-      </details>
+      <!-- How the check works: open by default, right under the input. -->
+      <ToolsPlayCheckHow />
     </section>
 
     <template v-if="query.psnid">

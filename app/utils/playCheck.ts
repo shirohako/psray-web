@@ -1,4 +1,4 @@
-import { CircleCheck, CircleHelp, TriangleAlert, type IconNode } from 'lucide'
+import { ArrowDownUp, CircleCheck, CircleHelp, ListOrdered, Timer, TriangleAlert, type IconNode } from 'lucide'
 import type { LocationQuery } from 'vue-router'
 import type { PlayCheckDimension, PlayCheckVerdict } from '~/services/playCheck'
 
@@ -12,6 +12,20 @@ export const PLAY_CHECK_MIN_PLATINUM = 2000
 
 /** The three kinds of evidence, in display order. */
 export const PLAY_CHECK_DIMENSIONS: readonly PlayCheckDimension[] = ['position', 'order', 'time']
+
+/** Icon for each kind of evidence. */
+export const PLAY_CHECK_DIMENSION_ICONS: Record<PlayCheckDimension, IconNode> = {
+  position: ListOrdered,
+  order: ArrowDownUp,
+  time: Timer,
+}
+
+/** Patterns in a model, all dimensions together. */
+export const playCheckRuleTotal = (counts: Record<PlayCheckDimension, number>) =>
+  PLAY_CHECK_DIMENSIONS.reduce((sum, key) => sum + counts[key], 0)
+
+/** The verdicts, mildest first. */
+export const PLAY_CHECK_VERDICT_ORDER: readonly PlayCheckVerdict[] = ['normal', 'unusual', 'abnormal']
 
 /** Look of each verdict: icon, badge, and the accent used for the normality meter. */
 export const PLAY_CHECK_VERDICT_LOOKS: Record<PlayCheckVerdict, { icon: IconNode; badge: string; meter: string; text: string }> = {

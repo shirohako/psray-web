@@ -322,6 +322,13 @@ const flagTone = (weight: number | null) =>
             >
               {{ result.dimensions?.[d.key] ? `−${result.dimensions[d.key]}` : '0' }}
             </dd>
+            <dd
+              v-if="result.violation_counts && result.model?.rule_counts"
+              class="mt-0.5 text-xs tabular-nums text-slate-500"
+            >
+              违反 {{ result.violation_counts[d.key].toLocaleString() }} /
+              {{ result.model.rule_counts[d.key].toLocaleString() }} 条
+            </dd>
           </div>
         </dl>
 
@@ -446,7 +453,12 @@ const flagTone = (weight: number | null) =>
       </section>
 
       <p v-if="result.model" class="text-xs text-slate-400">
-        模型：参考玩家 {{ result.model.reference_count.toLocaleString() }} 人，建于
+        模型：参考玩家 {{ result.model.reference_count.toLocaleString() }} 人，<template v-if="result.model.rule_counts"
+          >规律 {{ playCheckRuleTotal(result.model.rule_counts).toLocaleString() }} 条（位置
+          {{ result.model.rule_counts.position.toLocaleString() }} · 顺序
+          {{ result.model.rule_counts.order.toLocaleString() }} · 时间
+          {{ result.model.rule_counts.time.toLocaleString() }}），</template
+        >建于
         {{ adminDate(result.model.built_at) }}。只能发现时间线上留下痕迹的异常；速通、评测版提前游玩、借用他人存档都可能被判为少见或异常。
       </p>
     </div>

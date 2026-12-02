@@ -2081,22 +2081,41 @@
     "submit": "Check",
     "how": {
       "title": "How it works",
-      "reference": "For every game with at least {count} platinum holders, a model is built each month from the trophy timestamps of up to 10,000 platinum holders, keeping only patterns that 99% or more of them follow.",
-      "scoring": "Each broken pattern deducts points, more for patterns more players follow. A trophy counts once per kind of pattern. The total is then compared with the platinum holders’ own deductions: above 99% of them reads as somewhat unusual; above 99.9%, with strong evidence on at least 3 trophies, as clearly abnormal.",
-      "excluded": "Games that can carry over saves from an older version (where many players unlock a batch of trophies within a minute) aren't judged. Speedruns, guide-perfect routes, repeat playthroughs or a borrowed save can also make normal play look unusual, so read the evidence and judge for yourself."
+      "model": {
+        "title": "Build a reference",
+        "body": "For every game with at least {count} platinum holders, a model is built each month from the trophy timestamps of up to 10,000 platinum holders, keeping only patterns that 99% or more of them follow."
+      },
+      "match": {
+        "title": "Check three kinds of pattern",
+        "body": "The player's trophy times are checked for which of these patterns they break."
+      },
+      "score": {
+        "title": "Deduct, then compare",
+        "body": "Each broken pattern deducts points, more for patterns more players follow. A trophy counts once per kind of pattern. The total is then compared with the platinum holders’ own deductions:"
+      },
+      "thresholds": {
+        "normal": "Deductions at or below 99% of platinum holders",
+        "unusual": "Deductions higher than 99% of platinum holders",
+        "abnormal": "Deductions higher than 99.9% of platinum holders, with strong evidence on at least 3 trophies"
+      },
+      "caveats": {
+        "title": "Keep in mind",
+        "saveImport": "Games that can carry over saves from an older version aren't judged, because many players unlock a batch of trophies there within a minute.",
+        "playstyle": "Speedruns, guide-perfect routes, repeat playthroughs or a borrowed save can also make normal play look unusual. Read the evidence and judge for yourself."
+      }
     },
     "dimensions": {
       "position": {
         "name": "Position",
-        "hint": "Where a trophy usually falls among the base game's trophies."
+        "hint": "Where a trophy falls among the base game's trophies. Earlier or later than almost every platinum holder counts as broken."
       },
       "order": {
         "name": "Order",
-        "hint": "Which trophy almost always comes before another."
+        "hint": "Which of two trophies comes first. Almost every platinum holder gets them in the same order; the reverse counts as broken."
       },
       "time": {
         "name": "Timing",
-        "hint": "The least time between two trophies, and from the first trophy to platinum. Only too fast counts."
+        "hint": "① The least time between each pair of trophies; ② the least time from the first trophy to platinum."
       }
     },
     "verdict": {
@@ -2121,6 +2140,10 @@
         "some": "Deductions are higher than {share} of platinum holders.",
         "all": "Deductions are higher than every platinum holder in the reference group."
       },
+      "deductions": "Deductions",
+      "rules": "Broke {violated} of {count} patterns",
+      "ruleCount": "{violated} of {count} broken",
+      "counted": "A trophy is scored only once per kind of pattern, so only {count} count as evidence.",
       "evidence": "Evidence",
       "noEvidence": "Nothing stands out from most platinum holders.",
       "moreEvidence": "{count} weaker pieces of evidence aren't listed.",
