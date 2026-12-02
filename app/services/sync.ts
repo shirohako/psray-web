@@ -57,11 +57,14 @@ export interface SyncStatusInfo {
   error_code: SyncErrorCode | ''
   /** Chinese fallback text for `error_code`; never contains internal details. */
   error: string
-  /** Unfinished jobs ahead of this one — only present while `queued`. */
+  /** Jobs waiting ahead of this one, not counting itself (0 = it's next) — only present while `queued`. */
   queue_ahead?: number
   /** Jobs currently executing across the worker pool. */
   active_queue_count: number
-  /** Jobs waiting to be picked up across the worker pool. */
+  /**
+   * Jobs waiting in the queues this one waits behind: a manual sync counts only
+   * the manual queue (it jumps the auto queue), an auto sync counts both.
+   */
   waiting_queue_count: number
 }
 
