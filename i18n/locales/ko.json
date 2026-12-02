@@ -301,7 +301,11 @@
       "unofficialLong": "비공식 번역",
       "unofficialNote": "비공식 번역은 이 사이트에서 준비한 것으로, PSN에 공식 번역이 추가되면 자동으로 공식 번역으로 바뀝니다.",
       "unofficialNotice": "PSN에 {language} 번역이 없어 이 사이트에서 준비한 번역을 보여 줍니다. 번역되지 않은 항목은 원문({original})으로 표시됩니다.",
-      "showOriginal": "원문 보기"
+      "showOriginal": "원문 보기",
+      "fromTrophySet": "{set}에서",
+      "fromNote": "세트 번호가 표시된 언어는 이 세트에 없는 공식 번역으로, 트로피가 완전히 같은 다른 버전에서 가져와 보여 줍니다.",
+      "fromNotice": "이 세트에는 {language} 번역이 없어, 트로피가 완전히 같은 버전 {set}의 공식 번역을 보여 줍니다.",
+      "viewSource": "해당 버전 보기"
     },
     "item": {
       "hidden": "숨겨진 트로피",
@@ -403,6 +407,8 @@
       "voteFailed": "평가를 저장하지 못했습니다",
       "minePosted": "이 트로피에 댓글을 남겼습니다",
       "mineBadge": "나",
+      "fromVersion": "{set}에 작성",
+      "sharedHint": "이 댓글은 트로피가 완전히 같은 다른 버전의 같은 트로피에도 표시됩니다.",
       "loadFailed": "댓글을 불러오지 못했습니다.",
       "form": {
         "open": "댓글 작성",
@@ -410,6 +416,7 @@
         "headingEdit": "댓글 수정",
         "loading": "댓글을 불러오는 중…",
         "draftHint": "초안은 이 기기에 저장됩니다.",
+        "sharedFrom": "이 댓글은 {set}에 작성한 것입니다. 수정하면 모든 버전에 반영됩니다.",
         "language": "언어",
         "spoiler": "댓글 전체에 스포일러 포함",
         "spoilerHint": "독자가 열기 전까지 내용을 숨깁니다.",
@@ -445,7 +452,9 @@
       "subtitle": "같은 게임의 다른 플랫폼 / 다른 지역 트로피 세트",
       "currentSet": "현재 세트",
       "setCount": "{n}세트",
-      "owners": "{count}명 플레이"
+      "owners": "{count}명 플레이",
+      "sameStack": "동일 트로피",
+      "sameStackHint": "트로피가 완전히 같은 버전입니다. 번역과 댓글을 공유합니다."
     },
     "recentPlayers": {
       "title": "최근 플레이어",
@@ -1970,7 +1979,7 @@
       "medianTime": "컴플리트까지 걸린 시간의 중앙값(초)",
       "trophySet": "트로피 세트 자체. 필드는 목록 항목과 거의 같음",
       "displayLanguage": "이번 응답에 사용된 표시 언어",
-      "availableLanguages": "사용 가능한 언어와 각 언어의 제목(비공식 번역 포함)",
+      "availableLanguages": "사용 가능한 언어와 각 언어의 제목(비공식 번역과 트로피가 같은 다른 버전의 공식 번역 포함)",
       "groups": "트로피 그룹(본편과 각 추가 콘텐츠)",
       "trophies": "그룹의 트로피(종류, 이름, 설명, 아이콘, 획득률, 희귀도)",
       "recentPlayers": "최근 트로피를 획득한 공개 플레이어(최대 10명)",

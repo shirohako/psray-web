@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Languages, Check, Loader2, ChevronDown, Tag } from 'lucide'
+import { Languages, Check, Loader2, ChevronDown, Tag, Layers } from 'lucide'
 import type { AvailableLanguage } from '~/services/trophies'
 
 const props = defineProps<{
@@ -45,6 +45,8 @@ function isActive(code: string) {
 // Translations made on this site for languages PSN lacks (`source: manual`) are marked as unofficial.
 const isUnofficial = (code: string) => props.languages.find(l => l.language_code === code)?.source === 'manual'
 const hasUnofficial = computed(() => props.languages.some(l => l.source === 'manual'))
+// Official translations this set lacks, shown from another version with identical trophies.
+const hasBorrowed = computed(() => props.languages.some(l => l.from_trophy_set))
 </script>
 
 <template>
@@ -120,6 +122,13 @@ const hasUnofficial = computed(() => props.languages.some(l => l.source === 'man
               >
                 {{ $t('trophy.lang.unofficialLong') }}
               </span>
+              <span
+                v-if="l.from_trophy_set"
+                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium leading-none text-slate-500"
+              >
+                <LucideIcon :icon="Layers" class="size-3" />
+                {{ $t('trophy.lang.fromTrophySet', { set: stackSetLabel(l.from_trophy_set) }) }}
+              </span>
             </span>
             <span class="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
               <span class="inline-flex shrink-0 items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-slate-500">
@@ -132,8 +141,9 @@ const hasUnofficial = computed(() => props.languages.some(l => l.source === 'man
         </button>
       </li>
     </ul>
-    <p v-if="hasUnofficial" class="px-5 pb-4 text-xs text-slate-400">
-      {{ $t('trophy.lang.unofficialNote') }}
-    </p>
+    <div v-if="hasBorrowed || hasUnofficial" class="space-y-1 px-5 pb-4 text-xs text-slate-400">
+      <p v-if="hasBorrowed">{{ $t('trophy.lang.fromNote') }}</p>
+      <p v-if="hasUnofficial">{{ $t('trophy.lang.unofficialNote') }}</p>
+    </div>
   </Dialog>
 </template>

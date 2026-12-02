@@ -281,6 +281,8 @@ export interface TrophySetAvailableLanguage {
   is_default: boolean
   source: string
   name: string
+  /** The stacked set the language is borrowed from; `null` for the set's own and unofficial ones. */
+  from_trophy_set?: { id: number, platform: string[], region: string | null } | null
 }
 
 /** One of a user's played titles, as returned by `recently-played`. */

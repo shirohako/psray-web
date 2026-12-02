@@ -1,4 +1,4 @@
-import type { DefinedTrophies, Rarity, TrophyType } from '~/services/trophies'
+import type { DefinedTrophies, Rarity, TrophySetRef, TrophyType } from '~/services/trophies'
 
 /**
  * Framework-free helpers for the trophy-set page and its components.
@@ -82,6 +82,15 @@ export function langLabel(code: string): string {
   } catch {
     return code
   }
+}
+
+/**
+ * Short handle for another set in the same stack: its id plus the raw region
+ * code, as the similar-set chips show it — `#25119 · AS`, or just `#25119`
+ * when PSN gives no region.
+ */
+export function stackSetLabel(ref: Pick<TrophySetRef, 'id' | 'region'>): string {
+  return ref.region ? `#${ref.id} · ${ref.region}` : `#${ref.id}`
 }
 
 /**

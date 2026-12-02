@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Languages } from 'lucide'
+import { Languages, Layers } from 'lucide'
 import type { AvailableLanguage } from '~/services/trophies'
 
 /**
@@ -7,7 +7,9 @@ import type { AvailableLanguage } from '~/services/trophies'
  * the picker for the language trophy text is shown in (when there is one).
  * While an unofficial translation is shown (one made on this site for a
  * language PSN lacks), a notice under it says so: untranslated entries show
- * the original, which is one click away.
+ * the original, which is one click away. While an official translation borrowed
+ * from another version with identical trophies is shown (the set lacks the
+ * language), a plainer notice names that version and links to it.
  */
 const props = defineProps<{
   /** Trophies in the whole set. */
@@ -22,7 +24,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{ language: [code: string] }>()
 
-const unofficial = computed(() => props.languages.find(l => l.language_code === props.current)?.source === 'manual')
+const shown = computed(() => props.languages.find(l => l.language_code === props.current))
+const unofficial = computed(() => shown.value?.source === 'manual')
+const borrowedFrom = computed(() => shown.value?.from_trophy_set ?? null)
 const original = computed(() => props.languages.find(l => l.is_default))
 // 「Japanese」 reads better than 「Japanese (Japan)」; script subtags (zh-Hans) are kept.
 const languageName = (code: string) => langLabel(code.replace(/-(?:[A-Z]{2}|\d{3})$/, ''))
@@ -65,6 +69,27 @@ const languageName = (code: string) => langLabel(code.replace(/-(?:[A-Z]{2}|\d{3
         <span class="min-w-0 flex-1 text-slate-600">
           {{ $t('trophy.lang.unofficialNotice', { language: languageName(current), original: original ? languageName(original.language_code) : '' }) }}
         </span>
+        <button
+          v-if="original"
+          type="button"
+          class="shrink-0 font-medium text-slate-500 underline-offset-2 transition-colors hover:text-slate-900 hover:underline disabled:opacity-50"
+          :disabled="loading"
+          @click="emit('language', original.language_code)"
+        >
+          {{ $t('trophy.lang.showOriginal') }}
+        </button>
+      </div>
+      <div v-else-if="borrowedFrom" class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs sm:px-5">
+        <LucideIcon :icon="Layers" class="size-3.5 shrink-0 text-slate-500" />
+        <span class="min-w-0 flex-1 text-slate-600">
+          {{ $t('trophy.lang.fromNotice', { language: languageName(current), set: stackSetLabel(borrowedFrom) }) }}
+        </span>
+        <AppLink
+          :to="`/trophies/${borrowedFrom.id}`"
+          class="shrink-0 font-medium text-slate-500 underline-offset-2 transition-colors hover:text-slate-900 hover:underline"
+        >
+          {{ $t('trophy.lang.viewSource') }}
+        </AppLink>
         <button
           v-if="original"
           type="button"

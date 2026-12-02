@@ -301,7 +301,11 @@
       "unofficialLong": "非官方翻譯",
       "unofficialNote": "非官方翻譯由本站整理，PSN 推出官方翻譯後會自動改用官方版本。",
       "unofficialNotice": "PSN 沒有{language}，這是本站整理的翻譯；尚未翻譯的項目顯示原文（{original}）。",
-      "showOriginal": "看官方原文"
+      "showOriginal": "看官方原文",
+      "fromTrophySet": "來自 {set}",
+      "fromNote": "標了獎盃組編號的語言，是本組沒有的官方翻譯，取自獎盃完全相同的其他版本。",
+      "fromNotice": "本獎盃組沒有{language}，這裡顯示獎盃完全相同的版本 {set} 的官方翻譯。",
+      "viewSource": "查看該版本"
     },
     "item": {
       "hidden": "隱藏獎盃",
@@ -403,6 +407,8 @@
       "voteFailed": "無法更新評價",
       "minePosted": "你已在這裡發表過留言",
       "mineBadge": "我",
+      "fromVersion": "發在 {set}",
+      "sharedHint": "獎盃完全相同的其他版本，同一個獎盃下也會顯示這則留言。",
       "loadFailed": "無法載入留言。",
       "form": {
         "open": "發表留言",
@@ -410,6 +416,7 @@
         "headingEdit": "編輯留言",
         "loading": "正在讀取留言…",
         "draftHint": "草稿會儲存在目前裝置。",
+        "sharedFrom": "這則留言發在 {set}，修改後各版本同步顯示。",
         "language": "留言語言",
         "spoiler": "整篇留言包含劇透",
         "spoilerHint": "讀者需要主動點擊後才能閱讀。",
@@ -445,7 +452,9 @@
       "subtitle": "同款遊戲其他平台/其他地區的獎盃組",
       "currentSet": "目前獎盃組",
       "setCount": "{n} 套獎盃",
-      "owners": "{count} 玩過"
+      "owners": "{count} 玩過",
+      "sameStack": "同組",
+      "sameStackHint": "獎盃完全相同的版本，翻譯和留言互通。"
     },
     "recentPlayers": {
       "title": "最近玩家",
@@ -1970,7 +1979,7 @@
       "medianTime": "完成耗時的中位數（秒）",
       "trophySet": "獎盃組本身，欄位與列表項目大致相同",
       "displayLanguage": "本次使用的顯示語言",
-      "availableLanguages": "可用語言及對應標題，包括非官方翻譯",
+      "availableLanguages": "可用語言及對應標題，包括非官方翻譯，以及取自獎盃相同版本的官方翻譯",
       "groups": "獎盃分組：本體和各個追加內容",
       "trophies": "分組中的獎盃：等級、名稱、說明、圖示、獲得率、稀有度",
       "recentPlayers": "最近獲得獎盃的公開玩家，最多 10 人",

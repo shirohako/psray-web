@@ -37,7 +37,7 @@ duplicates.
 
 | Page | Editions |
 | --- | --- |
-| Trophy set, game | `ja`, `en`, plus `zh-Hans` / `zh-Hant` / `ko` when the set has that official translation (games: a translated title) — `contentEditions()` |
+| Trophy set, game | `ja`, `en`, plus `zh-Hans` / `zh-Hant` / `ko` when the set can be shown in that language — every `available_languages` entry: its own official translations, those borrowed from a stacked set with identical trophies, and unofficial ones (games: a translated title) — `contentEditions()` |
 | Profile | `ja`, `en`, plus the interfaces of the player's own PSN languages (`user.language`) — `profileEditions()` |
 | Everything else | All five; `/privacy`, `/terms` are Japanese only (`staticLocale`) |
 

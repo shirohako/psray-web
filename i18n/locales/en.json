@@ -301,7 +301,11 @@
       "unofficialLong": "Unofficial translation",
       "unofficialNote": "Unofficial translations are maintained by this site and are replaced automatically once PSN adds an official one.",
       "unofficialNotice": "PSN has no {language} text for this set, so this translation is maintained by this site. Untranslated entries are shown in the original ({original}).",
-      "showOriginal": "Show original"
+      "showOriginal": "Show original",
+      "fromTrophySet": "From {set}",
+      "fromNote": "Languages marked with a set number are official translations this set lacks, shown from another version with identical trophies.",
+      "fromNotice": "This set has no {language} text, so the official translation from {set}, a version with identical trophies, is shown.",
+      "viewSource": "View that version"
     },
     "item": {
       "hidden": "Hidden trophy",
@@ -403,6 +407,8 @@
       "voteFailed": "Could not save your vote",
       "minePosted": "You've posted a tip here",
       "mineBadge": "You",
+      "fromVersion": "Posted on {set}",
+      "sharedHint": "Your tip also shows on this trophy in other versions with identical trophies.",
       "loadFailed": "Tips could not be loaded.",
       "form": {
         "open": "Write a comment",
@@ -410,6 +416,7 @@
         "headingEdit": "Edit comment",
         "loading": "Loading comment…",
         "draftHint": "Your draft is saved on this device.",
+        "sharedFrom": "You posted this tip on {set}. Changes show in every version.",
         "language": "Language",
         "spoiler": "This entire tip contains spoilers",
         "spoilerHint": "Readers must reveal it before reading.",
@@ -445,7 +452,9 @@
       "subtitle": "The same game on other platforms or in other regions",
       "currentSet": "Current set",
       "setCount": "{n} set | {n} sets",
-      "owners": "{count} players"
+      "owners": "{count} players",
+      "sameStack": "Same trophies",
+      "sameStackHint": "A version with identical trophies. Translations and tips are shared."
     },
     "recentPlayers": {
       "title": "Recent players",
@@ -1970,7 +1979,7 @@
       "medianTime": "Median time to complete, in seconds",
       "trophySet": "The trophy set itself, with much the same fields as a list item",
       "displayLanguage": "The display language used for this response",
-      "availableLanguages": "Available languages and their titles, unofficial translations included",
+      "availableLanguages": "Available languages and their titles, including unofficial translations and official ones from versions with identical trophies",
       "groups": "Trophy groups: the base game and each add-on",
       "trophies": "Trophies in the group: type, name, description, icon, earn rate and rarity",
       "recentPlayers": "Public players who earned trophies most recently, up to 10",

@@ -81,6 +81,7 @@
       ref="dialogHost"
       :trophies="allTrophies"
       :display-language="data.display_language ?? ''"
+      :shared="data.similar_trophy_sets?.some(s => s.same_stack) ?? false"
       @count="updateTipCount"
     />
 

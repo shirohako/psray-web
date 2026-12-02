@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { Globe } from 'lucide'
+import { Globe, Layers } from 'lucide'
 import type { SimilarTrophySet, TrophySetDetailInfo } from '~/services/trophies'
 
 const props = defineProps<{ sets: SimilarTrophySet[]; currentSet: TrophySetDetailInfo }>()
+
+// Some versions have identical trophies (the same stack): their chips carry a mark, explained below the list.
+const hasStack = computed(() => props.sets.some(s => s.same_stack))
 
 // Newest platform first; anything unknown sinks to the bottom.
 const PLATFORM_ORDER = ['PS5', 'PS4', 'PS3', 'PSVITA', 'PSPC', 'PSP']
@@ -88,5 +91,11 @@ const groups = computed(() => {
         </div>
       </section>
     </div>
+
+    <p v-if="hasStack" class="flex items-start gap-1.5 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+      <LucideIcon :icon="Layers" class="mt-0.5 size-3 shrink-0 text-emerald-600" />
+      <span class="font-medium text-slate-700">{{ $t('trophy.similar.sameStack') }}</span>
+      <span>{{ $t('trophy.similar.sameStackHint') }}</span>
+    </p>
   </div>
 </template>

@@ -55,6 +55,17 @@ export interface Trophy {
   earned_by_viewer?: boolean
 }
 
+/**
+ * Another set in the same stack: the same game with identical trophies, sold as
+ * a separate store entry (another region or platform). Stacked sets lend each
+ * other the official translations they lack and share trophy tips.
+ */
+export interface TrophySetRef {
+  id: number
+  platform: string[]
+  region: string | null
+}
+
 /** A language this set can be displayed in (the title rendered in that language). */
 export interface AvailableLanguage {
   /** PSN language code, e.g. `zh-Hant`. */
@@ -64,6 +75,12 @@ export interface AvailableLanguage {
   source: string
   /** The set's title in this language. */
   name: string
+  /**
+   * The stacked set this official translation is borrowed from, because this
+   * set lacks the language; `null` (or missing, from older APIs) for the set's
+   * own languages and unofficial translations.
+   */
+  from_trophy_set?: TrophySetRef | null
 }
 
 /** Server-side ordering supported by `GET /trophies`. */
@@ -199,6 +216,8 @@ export interface SimilarTrophySet {
   default_language: string | null
   region: string | null
   owners: number
+  /** In the same stack as the current set: identical trophies, translations and tips shared. */
+  same_stack?: boolean
 }
 
 /** A recent player of this title. */

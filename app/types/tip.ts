@@ -1,4 +1,4 @@
-import type { TrophyType } from '~/services/trophies'
+import type { TrophySetRef, TrophyType } from '~/services/trophies'
 
 export type TipLanguage =
   | 'zh' | 'en' | 'ja' | 'ko' | 'es' | 'pt' | 'fr' | 'de' | 'it' | 'ru'
@@ -69,6 +69,12 @@ export interface TrophyTip extends TipBase {
   viewer_vote: TipVote | null
   /** False for anonymous viewers and the Tip's own author. */
   can_vote: boolean
+  /**
+   * The stacked set the Tip was posted on, when it was posted on the same
+   * trophy in another version with identical trophies; `null` (or missing,
+   * from older APIs) when it is on this trophy.
+   */
+  from_trophy_set?: TrophySetRef | null
 }
 
 /** The signed-in user's own Tip returned by the singular read/write endpoint. */
@@ -77,6 +83,8 @@ export interface OwnTrophyTip extends TipBase {
   viewer_vote: null
   can_vote: false
   user?: TipAuthor | Record<string, never>
+  /** Set when the viewer's Tip lives on the same trophy in a stacked set; edits and deletes act on it there. */
+  from_trophy_set?: TrophySetRef | null
 }
 
 /** Tip returned by `GET /profile/:psnid/tips` and `GET /user/tips`. */

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Loader2, Save, Send, Trash2 } from 'lucide'
 import { useTips } from '~/services/tips'
+import type { TrophySetRef } from '~/services/trophies'
 import type { TipLanguage } from '~/types/tip'
 import { ApiError } from '~/utils/ApiError'
 import { TIP_LANGUAGE_CODES, normalizeTipLanguage } from '~/utils/tip'
@@ -11,6 +12,8 @@ const props = defineProps<{
   displayLanguage: string
   editing: boolean
   open: boolean
+  /** The set has versions with identical trophies (a stack): the tip shows on this trophy in each of them. */
+  shared?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +31,8 @@ const { mine, remove, save } = useTips()
 const publishing = ref(false)
 const preparing = ref(false)
 const deleting = ref(false)
+// The set the viewer's tip was posted on, when it is on this trophy in another version of the stack.
+const sharedFrom = ref<TrophySetRef | null>(null)
 const confirmingDelete = ref(false)
 const draftPaused = ref(false)
 const content = ref('')
@@ -93,9 +98,11 @@ async function prepareForm() {
   preparing.value = true
   confirmingDelete.value = false
   fieldErrors.value = {}
+  sharedFrom.value = null
   try {
     if (props.editing) {
       const tip = await mine(props.trophyId)
+      sharedFrom.value = tip.from_trophy_set ?? null
       content.value = tip.content
       language.value = tip.language
       spoiler.value = tip.has_spoiler
@@ -212,7 +219,11 @@ watch(() => props.open, (value) => {
     </div>
 
     <form v-else class="space-y-5 p-4 sm:p-5" @submit.prevent="publish">
-      <p class="text-xs text-slate-400">{{ $t('trophy.tips.form.draftHint') }}</p>
+      <div class="space-y-1 text-xs text-slate-400">
+        <p v-if="sharedFrom">{{ $t('trophy.tips.form.sharedFrom', { set: stackSetLabel(sharedFrom) }) }}</p>
+        <p v-else-if="shared">{{ $t('trophy.tips.sharedHint') }}</p>
+        <p>{{ $t('trophy.tips.form.draftHint') }}</p>
+      </div>
 
       <LazyMarkdownEditor v-model="content" :disabled="publishing || deleting" :error="fieldErrors.content" />
 

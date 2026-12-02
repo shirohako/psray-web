@@ -4,6 +4,8 @@ import type { Trophy } from '~/services/trophies'
 const props = defineProps<{
   trophies: Trophy[]
   displayLanguage: string
+  /** The set has versions with identical trophies, whose tips are shared (see the composer). */
+  shared?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -124,6 +126,7 @@ defineExpose({ open })
       :trophy-name="trophyName"
       :display-language="displayLanguage"
       :editing="composerMode === 'edit'"
+      :shared="shared"
       @published="returnToTips"
       @deleted="returnToTips"
       @cancelled="returnToTips"

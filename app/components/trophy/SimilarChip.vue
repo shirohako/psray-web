@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Globe, Users, ChevronRight } from 'lucide'
+import { Globe, Users, ChevronRight, Layers } from 'lucide'
 import type { SimilarTrophySet } from '~/services/trophies'
 
 const props = defineProps<{ set: SimilarTrophySet }>()
@@ -98,6 +98,11 @@ onBeforeUnmount(() => {
         <LucideIcon :icon="Globe" class="size-3" />
         <span class="font-medium tracking-wide text-slate-500">{{ set.region }}</span>
       </span>
+      <!-- Same stack: identical trophies, so translations and tips are shared. -->
+      <span v-if="set.same_stack" class="inline-flex text-emerald-600" :title="$t('trophy.similar.sameStackHint')">
+        <LucideIcon :icon="Layers" class="size-3" />
+        <span class="sr-only">{{ $t('trophy.similar.sameStack') }}</span>
+      </span>
       <!-- Anchor text for the link: the chip itself only shows the id. -->
       <span class="sr-only" :lang="nameLang">{{ set.name }}</span>
     </a>
@@ -146,6 +151,9 @@ onBeforeUnmount(() => {
                 </span>
               </div>
               <h3 class="mt-1.5 line-clamp-2 text-sm font-semibold leading-snug text-slate-900" :lang="nameLang">{{ set.name }}</h3>
+              <p v-if="set.same_stack" class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                <LucideIcon :icon="Layers" class="size-3 shrink-0" />{{ $t('trophy.similar.sameStack') }}
+              </p>
             </div>
 
             <!-- Trophy tier breakdown -->

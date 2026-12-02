@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, ThumbsUp, ThumbsDown, EyeOff } from 'lucide'
+import { AlertTriangle, ThumbsUp, ThumbsDown, EyeOff, Layers } from 'lucide'
 import { useTips } from '~/services/tips'
 import type { TrophyTip } from '~/types/tip'
 import { ApiError } from '~/utils/ApiError'
@@ -98,6 +98,15 @@ async function evaluate(choice: 1 | -1) {
         <span v-if="mine" class="rounded bg-emerald-50 px-1.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
           {{ $t('trophy.tips.mineBadge') }}
         </span>
+        <!-- Posted on the same trophy in another version with identical trophies. -->
+        <AppLink
+          v-if="tip.from_trophy_set"
+          :to="`/trophies/${tip.from_trophy_set.id}`"
+          class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200 hover:text-slate-700"
+        >
+          <LucideIcon :icon="Layers" class="size-3 shrink-0" />
+          {{ $t('trophy.tips.fromVersion', { set: stackSetLabel(tip.from_trophy_set) }) }}
+        </AppLink>
       </div>
 
       <!-- Body (masked when it contains spoilers) -->
