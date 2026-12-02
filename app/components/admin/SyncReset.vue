@@ -192,7 +192,7 @@ const stats = (u: SyncResetPreview['user']) => [
             spellcheck="false"
             maxlength="64"
             placeholder="输入要清空的 PSN ID"
-            class="admin-input font-mono"
+            class="admin-input"
           />
           <button
             class="admin-button shrink-0"

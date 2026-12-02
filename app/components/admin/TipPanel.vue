@@ -172,7 +172,7 @@ const MISSABLE_OPTIONS = [
             <SelectMenu v-model="form.missable" :options="MISSABLE_OPTIONS" size="sm" :disabled="!!busy" />
           </label>
         </div>
-        <textarea v-model="form.content" class="admin-input font-mono text-xs leading-relaxed" rows="10" :disabled="!!busy" placeholder="Markdown 正文" />
+        <textarea v-model="form.content" class="admin-input text-xs leading-relaxed" rows="10" :disabled="!!busy" placeholder="Markdown 正文" />
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs tabular-nums" :class="contentLength > 20000 || !contentLength ? 'font-semibold text-red-600' : 'text-slate-400'">
             {{ contentLength.toLocaleString() }} / 20,000

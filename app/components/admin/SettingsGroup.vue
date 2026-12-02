@@ -182,7 +182,7 @@ async function save() {
               :autocomplete="item.secret ? 'new-password' : 'off'"
               spellcheck="false"
               maxlength="255"
-              class="admin-input font-mono"
+              class="admin-input"
             />
             <button
               v-if="item.source === 'database'"

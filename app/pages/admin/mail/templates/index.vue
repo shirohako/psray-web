@@ -119,7 +119,7 @@ async function create() {
           maxlength="64"
           pattern="[a-z0-9][a-z0-9_.\-]*"
           spellcheck="false"
-          class="admin-input font-mono"
+          class="admin-input"
           placeholder="notice.2026-10-maintenance"
         />
         <p class="mt-1 text-xs text-slate-500">小写字母、数字和 . _ -，创建后不能修改；auth. account. system. 开头的留给系统模板。</p>

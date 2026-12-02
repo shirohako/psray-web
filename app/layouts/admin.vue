@@ -122,8 +122,13 @@ watch(
     refreshFeedbackSummary()
   },
 )
+// The admin UI is Chinese whatever the site language, and dialogs, menus,
+// popovers and toasts teleport to <body>, outside the wrapper's `lang`. Tagging
+// <html> too keeps their text in Chinese glyph forms and punctuation (main.css
+// picks the CJK font order by `lang`). app.vue's entry comes back on leaving.
 useHead({
   title: 'PSRay 管理后台',
+  htmlAttrs: { lang: 'zh-Hans' },
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 </script>

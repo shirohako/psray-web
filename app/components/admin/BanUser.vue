@@ -221,7 +221,7 @@ watch(open, (value) => {
             spellcheck="false"
             maxlength="64"
             placeholder="输入要处罚的 PSN ID"
-            class="admin-input font-mono"
+            class="admin-input"
           />
           <button
             class="admin-button shrink-0"

@@ -39,7 +39,7 @@ const terminating = computed(() => props.preview.level === 'termination')
     <div class="flex gap-2">
       <input
         v-model="text"
-        class="admin-input font-mono"
+        class="admin-input"
         placeholder="例如 7, 8 或 https://…/trophies/7"
         :disabled="busy"
         @keydown.enter.prevent="

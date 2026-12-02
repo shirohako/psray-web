@@ -88,7 +88,7 @@ function insert(name: string, block: boolean) {
           :disabled="removing"
           rows="16"
           spellcheck="false"
-          class="admin-input min-h-80 font-mono text-[12.5px] leading-relaxed"
+          class="admin-input min-h-80 text-[12.5px] leading-relaxed"
         />
       </div>
       <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
