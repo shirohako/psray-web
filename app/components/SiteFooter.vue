@@ -65,6 +65,6 @@ const sections = [
         </span>
       </a>
     </div>
-    <p class="text-slate-400">© 2026 PSRay</p>
+    <p class="text-slate-400">© 2022-2026 PSRay</p>
   </footer>
 </template>
