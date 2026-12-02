@@ -1,21 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import type { AdminTrophySetDetail } from '~/types/admin'
+import type { AdminManualTarget, AdminTrophySetDetail, AdminTrophySetStack } from '~/types/admin'
 import {
+  adminSetLabel,
+  checkedTargets,
   combinedState,
   emptyNames,
   fieldState,
   formatRegion,
+  idsDiffer,
   isValidIconUrl,
   manualLanguageOptions,
   manualPayload,
   manualProblems,
   manualProgress,
+  manualTargetOptions,
   manualTexts,
   overrideChanges,
   overrideCounts,
   overrideSummary,
   parseRegion,
   sortRegion,
+  stackStatusLabel,
   textKey,
   textsFromDetail,
   TROPHY_SET_REGIONS,
@@ -167,5 +172,76 @@ describe('manual translations', () => {
       ['zh-Hans', 'manual'], ['zh-Hant', 'official'], ['en-US', 'free'], ['ja-JP', 'official'], ['ko-KR', 'free'],
     ])
     expect(new Set(options.map(o => o.code)).size).toBe(options.length)
+  })
+
+  it('sends the ticked versions only when given, sorted and once each', () => {
+    const draft = manualTexts(original, translation)
+    expect(manualPayload(original, draft)).not.toHaveProperty('targets')
+    expect(manualPayload(original, draft, [5, 1, 5]).targets).toEqual([1, 5])
+  })
+})
+
+describe('stacks', () => {
+  const member = (id: number, extra: Partial<AdminTrophySetStack['members'][number]> = {}) => ({
+    id, np_communication_id: `NPWR0000${id}_00`, name: 'Guardian', platform: ['PS5'], region: 'AS', owners: 10,
+    default_language: 'en-US', official_languages: ['en-US'], manual_languages: [], ...extra,
+  })
+  const stack = (extra: Partial<AdminTrophySetStack> = {}): AdminTrophySetStack => ({
+    status: 'ok', excluded: false, members: [], others: [], borrowed_languages: [], ...extra,
+  })
+
+  it('blocks languages the stack has officially and points to a stacked manual translation', () => {
+    const options = manualLanguageOptions(detail({
+      default_language: 'ja-JP',
+      languages: [{ language_code: '', psn_language: 'ja-JP', is_default: true }],
+      manual_translations: [{ language_code: 'ko-KR', name: '가디언', translated: 1, total: 4, taken_over: true, updated_at: null }],
+      stack: stack({ members: [
+        member(7, { official_languages: ['en-US', 'zh-Hant', 'ko-KR'] }),
+        member(8, { default_language: 'zh-Hant', official_languages: ['zh-Hant'], manual_languages: ['zh-Hans'] }),
+      ] }),
+    }))
+    const byCode = Object.fromEntries(options.map(o => [o.code, [o.state, o.set?.id ?? null]]))
+    expect(byCode['ja-JP']).toEqual(['official', null])
+    // A manual translation of this set wins: its tab opens even when taken over.
+    expect(byCode['ko-KR']).toEqual(['manual', null])
+    // The first member (most owners) that has it.
+    expect(byCode['zh-Hant']).toEqual(['stack_official', 7])
+    expect(byCode['en-US']).toEqual(['stack_official', 7])
+    expect(byCode['zh-Hans']).toEqual(['stack_manual', 8])
+    expect(byCode['de-DE']).toEqual(['free', null])
+  })
+
+  it('locks the host, blocked sets and stale ticks that are off', () => {
+    const target = (id: number, extra: Partial<AdminManualTarget> = {}): AdminManualTarget => ({
+      id, platform: ['PS4'], region: null, np_communication_id: `NPWR0000${id}_00`, owners: 1,
+      is_host: false, checked: false, in_stack: true, blocked: null, ...extra,
+    })
+    const options = manualTargetOptions([
+      target(1, { is_host: true, checked: true }),
+      target(2, { checked: true }),
+      target(3),
+      target(4, { blocked: 'other_manual' }),
+      target(5, { checked: true, in_stack: false }),
+    ])
+    expect(options.map(o => [o.id, o.locked, o.note])).toEqual([
+      [1, true, '托管在这套，总是使用'],
+      [2, false, null],
+      [3, false, null],
+      [4, true, '已在用同组另一份同语言人工翻译'],
+      // A stale tick can only be taken off.
+      [5, false, '已不在同组，勾选暂不生效'],
+    ])
+    expect(checkedTargets(options)).toEqual([1, 2, 5])
+    expect(idsDiffer([1, 2, 5], [5, 2, 1])).toBe(false)
+    expect(idsDiffer([1, 2], [1, 2, 5])).toBe(true)
+    expect(idsDiffer([1, 3], [1, 2])).toBe(true)
+  })
+
+  it('labels sets and the stack state', () => {
+    expect(adminSetLabel({ id: 25119, platform: ['PS4', 'PS5'], region: 'AS' })).toBe('#25119 · PS4/PS5 · AS')
+    expect(adminSetLabel({ id: 4, platform: [], region: null })).toBe('#4')
+    expect(stackStatusLabel(stack())).toBe('没有同组的版本')
+    expect(stackStatusLabel(stack({ members: [member(7), member(8)] }))).toBe('同组共 3 套')
+    expect(stackStatusLabel(stack({ status: 'excluded', excluded: true }))).toBe('已排除出同组')
   })
 })

@@ -497,17 +497,46 @@ export interface AdminTrophyRow {
   icon_url: string | null
   is_hidden: boolean
 }
-/** `GET /trophy-sets/{id}`; list rows carry everything but the fields below. Texts are in `language`. */
-/** One manual (unofficial) translation as the editor's tabs show it. */
+/** Another trophy set, as stack-related fields name it. */
+export interface AdminTrophySetRef {
+  id: number
+  platform: string[]
+  region: string | null
+}
+/**
+ * One manual (unofficial) translation as the editor's tabs show it. A translation
+ * is stored once, on its host set, and used by the sets ticked for it in the
+ * host's stack (docs/api/admin/trophy-sets/manual-translations.md).
+ */
 export interface AdminManualTranslationSummary {
   language_code: string
   name: string
-  /** Title, groups and trophies with a translated name, out of `total`. */
+  /** Title, groups and trophies with a translated name, out of `total` (counted on the host). */
   translated: number
   total: number
-  /** PSN now has an official translation in this language; the front pages use that one instead. */
+  /** The set the translation is stored on; `null` if it has just gone. */
+  host?: AdminTrophySetRef | null
+  is_host?: boolean
+  /** Shown for this set: this set is the host, or the host is still in its stack. */
+  applies?: boolean
+  /** A set in the stack now has an official translation in this language; the front pages use that one instead. */
   taken_over: boolean
+  /** The set with that official translation. */
+  taken_over_by?: AdminTrophySetRef | null
+  /** Sets ticked to use the translation, the host included. */
+  target_count?: number
   updated_at: string | null
+}
+/** A set the manual translation can be ticked for: the host and its stack, plus stale ticks. */
+export interface AdminManualTarget extends AdminTrophySetRef {
+  np_communication_id: string
+  owners: number
+  is_host: boolean
+  checked: boolean
+  /** In the host's stack; a stale tick (`false`) is kept but does nothing until the stack is back. */
+  in_stack: boolean
+  /** `other_manual`: the set already uses another manual translation in this language from the stack. */
+  blocked: 'other_manual' | null
 }
 export interface AdminManualTranslationRow {
   id: number
@@ -519,13 +548,50 @@ export interface AdminManualTranslation {
   language_code: string
   name: string
   detail: string | null
+  host?: AdminTrophySetRef | null
+  is_host?: boolean
+  applies?: boolean
   taken_over: boolean
+  taken_over_by?: AdminTrophySetRef | null
   updated_at: string | null
+  targets?: AdminManualTarget[]
   groups: AdminManualTranslationRow[]
   trophies: AdminManualTranslationRow[]
   /** Every manual translation's progress, returned by PUT. */
   manual_translations?: AdminManualTranslationSummary[]
 }
+/** A set in the same stack (same game, identical trophies), as the stack card lists it. */
+export interface AdminStackSet extends AdminTrophySetRef {
+  np_communication_id: string
+  name: string
+  owners: number
+  default_language: string | null
+}
+export interface AdminStackMember extends AdminStackSet {
+  official_languages: string[]
+  /** Manual translations hosted on that set. */
+  manual_languages: string[]
+}
+/**
+ * Why a set of the same game is not in the stack: `structure` different trophies,
+ * `excluded` that set is excluded, `pending` a signature is not computed yet,
+ * `same` identical trophies but this set is excluded.
+ */
+export type AdminStackOtherReason = 'structure' | 'excluded' | 'pending' | 'same'
+export interface AdminStackOther extends AdminStackSet {
+  reason: AdminStackOtherReason
+}
+/** `stack` of the detail (docs/api/admin/trophy-sets/stack.md). */
+export interface AdminTrophySetStack {
+  /** `ok` (an empty `members` means no other version), `excluded`, `no_game` (no game linked), `pending` (signature not computed yet). */
+  status: 'ok' | 'excluded' | 'no_game' | 'pending'
+  excluded: boolean
+  members: AdminStackMember[]
+  others: AdminStackOther[]
+  /** Official languages the front pages borrow from the stack, and from which set. */
+  borrowed_languages: { language_code: string, from_trophy_set: AdminTrophySetRef }[]
+}
+/** `GET /trophy-sets/{id}`; list rows carry everything but the fields below. Texts are in `language`. */
 export interface AdminTrophySetDetail extends AdminTrophySet {
   detail?: string | null
   default_language?: string | null
@@ -534,6 +600,8 @@ export interface AdminTrophySetDetail extends AdminTrophySet {
   languages?: { language_code: string, psn_language: string | null, is_default: boolean }[]
   /** Languages PSN lacks, translated by hand (docs/api/admin/trophy-sets/manual-translations.md). */
   manual_translations?: AdminManualTranslationSummary[]
+  /** Versions with identical trophies that share translations and tips with this set. */
+  stack?: AdminTrophySetStack
   game?: { id: number, name: string, cover: MediaImage | null } | null
   groups?: AdminTrophyGroupRow[]
   trophies?: AdminTrophyRow[]

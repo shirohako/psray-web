@@ -66,7 +66,11 @@ async function load(lang = language.value) {
   }
 }
 onMounted(() => load(''))
-watch(id, () => load(''))
+// Stacked sets link to each other: a new set starts on its default language, no manual tab open.
+watch(id, () => {
+  manualLanguage.value = null
+  load('')
+})
 
 const isDefault = computed(() => !language.value)
 const isSquare = computed(() => detail.value?.platform.includes('PS5') ?? false)
@@ -84,6 +88,10 @@ const manualTabs = computed(() => (detail.value?.manual_translations ?? []).map(
   code: t.language_code,
   label: adminLanguageName(t.language_code),
   takenOver: t.taken_over,
+  // The host left this set's stack: kept, but not shown on the front pages.
+  inapplicable: t.applies === false,
+  // Stored on another version of the stack.
+  hostId: t.host && !t.is_host ? t.host.id : null,
 })))
 const addOpen = ref(false)
 async function openManual(code: string) {
@@ -178,9 +186,15 @@ const inputTone = (key: TextKey) => {
 }
 const differs = (key: TextKey) => ['locked', 'lock'].includes(state(key)) && psn(key).trim() !== (draft.value[key] ?? '').trim()
 
-// The game link is saved on its own; only take over its fields, not the texts being edited.
+// The game link and the stack exclusion are saved on their own; only take over what they change (the
+// stack, and with it which manual translations apply), not the texts being edited.
+function onStackChanged(next: AdminTrophySetDetail) {
+  if (detail.value) detail.value = { ...detail.value, stack: next.stack, manual_translations: next.manual_translations ?? detail.value.manual_translations }
+}
 function onGameChanged(next: AdminTrophySetDetail) {
-  if (detail.value) detail.value = { ...detail.value, game_id: next.game_id, game_link_manual: next.game_link_manual, game: next.game }
+  if (!detail.value) return
+  detail.value = { ...detail.value, game_id: next.game_id, game_link_manual: next.game_link_manual, game: next.game }
+  onStackChanged(next)
 }
 
 // ── Icon dialog (default language only) ─────────────────────────────────────
@@ -325,6 +339,7 @@ const refreshChanged = computed(() => {
     </div>
 
     <AdminTrophySetGameLink :detail="detail" @changed="onGameChanged" />
+    <AdminTrophySetStack :detail="detail" @changed="onStackChanged" />
 
     <section class="admin-panel">
       <!-- Language tabs -->
@@ -336,8 +351,10 @@ const refreshChanged = computed(() => {
           </button>
           <button v-for="tab in manualTabs" :key="`manual-${tab.code}`" type="button" role="tab" class="admin-utab" :aria-selected="manualLanguage === tab.code" @click="openManual(tab.code)">
             {{ tab.label }}
-            <span v-if="tab.takenOver" class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-500" title="PSN 已有官方翻译，前台不再使用这份">已被官方接管</span>
+            <span v-if="tab.takenOver" class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-500" title="已有官方翻译（本组或同组），前台不再使用这份">已被官方接管</span>
+            <span v-else-if="tab.inapplicable" class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-500" title="托管的那套已不在同组，本组前台暂不显示">暂不生效</span>
             <span v-else class="rounded-full border border-dashed border-violet-200 bg-violet-50 px-1.5 text-[11px] font-semibold text-violet-700">非官方</span>
+            <span v-if="tab.hostId" class="text-[11px] font-normal text-slate-400" :title="`托管在 #${tab.hostId}`">#{{ tab.hostId }}</span>
           </button>
           <button type="button" class="my-1.5 inline-flex shrink-0 items-center gap-1 self-center rounded-md border border-dashed border-slate-300 px-2.5 py-1 text-xs text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50" title="给 PSN 没有的语言加一份非官方翻译" @click="addOpen = true">
             <LucideIcon :icon="Plus" class="size-3" />添加翻译

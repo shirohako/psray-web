@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { CircleCheck, ImageOff, Link2, Lock } from 'lucide'
+import { CircleCheck, ImageOff, Layers, Link2, Lock } from 'lucide'
 import { adminDate } from '~/utils/admin'
-import { adminLanguageName, overrideSummary, TROPHY_TYPE_DOT, TROPHY_TYPE_LABEL } from '~/utils/adminTrophySet'
+import { adminLanguageName, overrideSummary, stackStatusLabel, TROPHY_TYPE_DOT, TROPHY_TYPE_LABEL } from '~/utils/adminTrophySet'
 import type { AdminTrophySetDetail, AdminTrophySetRefresh, AdminTrophySetRowChanges } from '~/types/admin'
 
 /**
- * Drawer body for one trophy set: what it is, where it stands (game link,
+ * Drawer body for one trophy set: what it is, where it stands (game link, stack,
  * region tags, manual edits, official and unofficial translations), the result of a PSN refresh, and its artwork
  * with dead Sony CDN images marked. The actions (edit, refresh) live in
  * AdminTrophySetDrawerFooter. `detail` is the list row until the full item loads.
@@ -20,6 +20,13 @@ const props = defineProps<{
 const isSquare = computed(() => props.detail.platform.includes('PS5'))
 const loaded = computed(() => props.detail.languages !== undefined)
 const edits = computed(() => overrideSummary(props.detail.overrides ?? []))
+/** Why a manual translation chip is grey: taken over by an official one, or its host left the stack. */
+function manualChip(t: NonNullable<AdminTrophySetDetail['manual_translations']>[number]) {
+  const host = t.host && !t.is_host ? `，托管在 #${t.host.id}` : ''
+  if (t.taken_over) return { muted: true, state: '已被官方接管', title: `${t.taken_over_by && t.taken_over_by.id !== props.detail.id ? `同组 #${t.taken_over_by.id}` : 'PSN'} 已有官方翻译，前台不再使用这份${host}` }
+  if (t.applies === false) return { muted: true, state: '暂不生效', title: `托管的 #${t.host?.id} 已不在同组，本组前台暂不显示` }
+  return { muted: false, state: `${t.translated}/${t.total}`, title: `已翻译 ${t.translated} / ${t.total}${host}` }
+}
 const counts = computed(() => (['platinum', 'gold', 'silver', 'bronze'] as const)
   .map(type => ({ type, count: props.detail.defined_trophies?.[type] ?? 0 }))
   .filter(item => item.count))
@@ -127,6 +134,19 @@ const TYPE_RING: Record<string, string> = {
         </dd>
       </div>
       <div class="flex gap-3 border-t border-slate-100 py-2.5">
+        <dt class="w-20 shrink-0 text-slate-500">同组</dt>
+        <dd class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <span v-if="!loaded" class="text-slate-400">加载中…</span>
+          <template v-else-if="detail.stack">
+            <span class="inline-flex items-center gap-1" :class="detail.stack.members.length ? 'text-slate-900' : 'text-slate-400'">
+              <LucideIcon :icon="Layers" class="size-3.5" :class="detail.stack.members.length ? 'text-emerald-600' : ''" />{{ stackStatusLabel(detail.stack) }}
+            </span>
+            <NuxtLink v-for="member in detail.stack.members" :key="member.id" :to="`/admin/trophy-sets/${member.id}`" class="admin-count hover:underline">#{{ member.id }}{{ member.region ? ` ${member.region}` : '' }}</NuxtLink>
+          </template>
+          <span v-else class="text-slate-400">—</span>
+        </dd>
+      </div>
+      <div class="flex gap-3 border-t border-slate-100 py-2.5">
         <dt class="w-20 shrink-0 text-slate-500">地区与版本</dt>
         <dd class="min-w-0 flex-1"><AdminTrophySetRegionTags :region="detail.region" /></dd>
       </div>
@@ -149,6 +169,11 @@ const TYPE_RING: Record<string, string> = {
           <template v-else>
             <span class="text-slate-900">{{ detail.languages!.length }} 种语言</span>
             <span class="admin-count">默认 {{ adminLanguageName(detail.default_language) }}</span>
+            <span
+              v-if="detail.stack?.borrowed_languages.length"
+              class="admin-count"
+              :title="detail.stack.borrowed_languages.map(l => `${adminLanguageName(l.language_code)}（#${l.from_trophy_set.id}）`).join('、')"
+            >另从同组借用 {{ detail.stack.borrowed_languages.length }} 种</span>
           </template>
         </dd>
       </div>
@@ -161,11 +186,12 @@ const TYPE_RING: Record<string, string> = {
               v-for="t in detail.manual_translations"
               :key="t.language_code"
               class="inline-flex items-center gap-1 rounded-full px-2 py-px text-[11px] font-semibold"
-              :class="t.taken_over ? 'bg-slate-100 text-slate-500' : 'border border-dashed border-violet-200 bg-violet-50 text-violet-700'"
-              :title="t.taken_over ? 'PSN 已有官方翻译，前台不再使用这份' : `已翻译 ${t.translated} / ${t.total}`"
+              :class="manualChip(t).muted ? 'bg-slate-100 text-slate-500' : 'border border-dashed border-violet-200 bg-violet-50 text-violet-700'"
+              :title="manualChip(t).title"
             >
               {{ adminLanguageName(t.language_code) }}
-              <span class="tabular-nums font-normal">{{ t.taken_over ? '已被官方接管' : `${t.translated}/${t.total}` }}</span>
+              <span class="tabular-nums font-normal">{{ manualChip(t).state }}</span>
+              <span v-if="t.host && !t.is_host" class="font-normal">· #{{ t.host.id }}</span>
             </span>
           </template>
           <span v-else class="text-slate-400">没有</span>

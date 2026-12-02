@@ -1,4 +1,15 @@
-import type { AdminManualTranslation, AdminOverrideField, AdminOverrideTarget, AdminTrophySetDetail, AdminTrophySetOverride } from '~/types/admin'
+import type {
+  AdminManualTarget,
+  AdminManualTranslation,
+  AdminOverrideField,
+  AdminOverrideTarget,
+  AdminStackOtherReason,
+  AdminStackSet,
+  AdminTrophySetDetail,
+  AdminTrophySetOverride,
+  AdminTrophySetRef,
+  AdminTrophySetStack,
+} from '~/types/admin'
 import { TROPHY_LANGUAGE_CODES } from '~/utils/trophy'
 
 /**
@@ -255,8 +266,12 @@ export function manualTexts(detail: AdminTrophySetDetail, translation: AdminManu
   return texts as Record<TextKey, string>
 }
 
-/** Body of `PUT /trophy-sets/{id}/manual-translations/{language}`: the title and the entries that have a name. */
-export function manualPayload(detail: AdminTrophySetDetail, draft: Record<TextKey, string>) {
+/**
+ * Body of `PUT /trophy-sets/{id}/manual-translations/{language}`: the title and
+ * the entries that have a name, plus the sets ticked to use it when `targets`
+ * is given (left out, the API keeps the ticks as they are).
+ */
+export function manualPayload(detail: AdminTrophySetDetail, draft: Record<TextKey, string>, targets?: readonly number[]) {
   const row = (target: 'group' | 'trophy', id: number) => ({
     id,
     name: (draft[textKey(target, id, 'name')] ?? '').trim(),
@@ -266,6 +281,7 @@ export function manualPayload(detail: AdminTrophySetDetail, draft: Record<TextKe
     name: (draft[textKey('set', 0, 'name')] ?? '').trim(),
     groups: (detail.groups ?? []).map(group => row('group', group.id)).filter(r => r.name),
     trophies: (detail.trophies ?? []).map(trophy => row('trophy', trophy.id)).filter(r => r.name),
+    ...(targets ? { targets: [...new Set(targets)].sort((a, b) => a - b) } : {}),
   }
 }
 
@@ -291,18 +307,91 @@ export function manualProblems(draft: Record<TextKey, string>): TextKey[] {
 const COMMON_LANGUAGES = ['zh-Hans', 'zh-Hant', 'en-US', 'ja-JP', 'ko-KR']
 
 /**
+ * Where a language stands for 「添加翻译」:
+ * - `official`: this set has it from PSN (the default language included);
+ * - `manual`: this set already uses a manual translation in it (opens that tab);
+ * - `stack_official`: a set in the stack has it from PSN, and the front pages
+ *   already show that one here (`set` says which);
+ * - `stack_manual`: a set in the stack hosts a manual translation in it; edit it
+ *   there and tick this set (`set`);
+ * - `free`: can be added.
+ */
+export type ManualLanguageState = 'official' | 'manual' | 'stack_official' | 'stack_manual' | 'free'
+
+/**
  * What the 「添加翻译」 picker offers: every PSN trophy language, common ones
- * first. Languages PSN already has (the default included) can't be picked;
- * ones with a manual translation open it instead.
+ * first, each with its {@link ManualLanguageState}. Only `free` ones can be
+ * created; `manual` ones open their tab instead.
  */
 export function manualLanguageOptions(detail: AdminTrophySetDetail) {
   const official = new Set((detail.languages ?? []).map(l => l.psn_language ?? l.language_code).filter(Boolean))
   if (detail.default_language) official.add(detail.default_language)
   const manual = new Set((detail.manual_translations ?? []).map(t => t.language_code))
+  const members = detail.stack?.members ?? []
   const codes = [...COMMON_LANGUAGES, ...TROPHY_LANGUAGE_CODES.filter(code => !COMMON_LANGUAGES.includes(code))]
-  return codes.map(code => ({
-    code,
-    label: adminLanguageName(code),
-    state: official.has(code) ? 'official' as const : manual.has(code) ? 'manual' as const : 'free' as const,
-  }))
+  return codes.map((code) => {
+    const option = (state: ManualLanguageState, set: AdminStackSet | null = null) => ({ code, label: adminLanguageName(code), state, set })
+    if (official.has(code)) return option('official')
+    if (manual.has(code)) return option('manual')
+    const officialIn = members.find(m => m.default_language === code || m.official_languages.includes(code))
+    if (officialIn) return option('stack_official', officialIn)
+    const manualIn = members.find(m => m.manual_languages.includes(code))
+    if (manualIn) return option('stack_manual', manualIn)
+    return option('free')
+  })
+}
+
+/** `#25119 · PS5 · AS`: a set's id, platforms and region, as stack-related admin views name it. */
+export function adminSetLabel(set: AdminTrophySetRef): string {
+  return [`#${set.id}`, set.platform.join('/'), set.region].filter(Boolean).join(' · ')
+}
+
+/**
+ * The sets a manual translation can be ticked for, with whether the tick can
+ * change and why not:
+ * - the host is always ticked;
+ * - a set using another manual translation in this language from the stack
+ *   can't be ticked;
+ * - a set no longer in the host's stack (a stale tick) can only be unticked.
+ */
+export function manualTargetOptions(targets: readonly AdminManualTarget[]) {
+  return targets.map((target) => {
+    const locked = target.is_host || (!target.checked && (target.blocked !== null || !target.in_stack))
+    const note = target.is_host
+      ? '托管在这套，总是使用'
+      : target.blocked === 'other_manual' && !target.checked
+        ? '已在用同组另一份同语言人工翻译'
+        : !target.in_stack
+            ? '已不在同组，勾选暂不生效'
+            : null
+    return { ...target, locked, note }
+  })
+}
+
+/** The ticked set ids, as loaded. */
+export const checkedTargets = (targets: readonly AdminManualTarget[]) => targets.filter(t => t.checked || t.is_host).map(t => t.id)
+
+/** Whether two sets of ids differ (order ignored). */
+export function idsDiffer(a: readonly number[], b: readonly number[]): boolean {
+  const left = new Set(a)
+  const right = new Set(b)
+  return left.size !== right.size || [...left].some(id => !right.has(id))
+}
+
+/** Why a set of the same game is not in the stack. */
+export const STACK_OTHER_REASON: Record<AdminStackOtherReason, string> = {
+  structure: '奖杯构成不同',
+  excluded: '对方已排除出同组',
+  pending: '奖杯构成还没计算',
+  same: '构成相同，但本组已排除',
+}
+
+/** One line for the stack's state: 同组 N 套 / 已排除 / 未关联游戏 / 待计算. */
+export function stackStatusLabel(stack: AdminTrophySetStack): string {
+  switch (stack.status) {
+    case 'ok': return stack.members.length ? `同组共 ${stack.members.length + 1} 套` : '没有同组的版本'
+    case 'excluded': return '已排除出同组'
+    case 'no_game': return '没关联游戏，不参与同组'
+    case 'pending': return '奖杯构成还没计算'
+  }
 }
