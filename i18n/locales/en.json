@@ -2040,10 +2040,16 @@
     "title": "Tools",
     "description": "Small tools for players. Everything runs in your browser.",
     "tags": {
+      "noKey": "No API key",
+      "tryIt": "Try it live",
       "local": "Saved on your device",
       "export": "Image export"
     },
     "items": {
+      "api": {
+        "name": "API docs",
+        "description": "Read trophy sets, profiles, games and series with plain HTTP requests. Every endpoint has samples and a console to try it."
+      },
       "tierlist": {
         "name": "Tier list",
         "description": "Search for games or upload images, rank them in tiers, then export the list as one image."

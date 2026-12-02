@@ -1,4 +1,4 @@
-import { HardDrive, ImageDown, Rows3, type IconNode } from 'lucide'
+import { Code2, HardDrive, ImageDown, KeyRound, Play, Rows3, type IconNode } from 'lucide'
 
 /**
  * The tools listed on `/tools`, in display order. A new tool adds an entry
@@ -14,6 +14,15 @@ export interface ToolEntry {
 }
 
 export const TOOLS: readonly ToolEntry[] = [
+  {
+    key: 'api',
+    to: '/docs/api',
+    icon: Code2,
+    tags: [
+      { key: 'noKey', icon: KeyRound },
+      { key: 'tryIt', icon: Play },
+    ],
+  },
   {
     key: 'tierlist',
     to: '/tools/tierlist',

@@ -2040,10 +2040,16 @@
     "title": "工具",
     "description": "為玩家準備的小工具，全部在你的瀏覽器裡執行。",
     "tags": {
+      "noKey": "無需 API Key",
+      "tryIt": "線上試用",
       "local": "儲存在本機",
       "export": "匯出圖片"
     },
     "items": {
+      "api": {
+        "name": "API 文件",
+        "description": "用一般的 HTTP 請求讀取獎盃組、玩家資料、遊戲和系列資料，每個介面都附有範例，可以在頁面上直接試用。"
+      },
       "tierlist": {
         "name": "Tier 榜單",
         "description": "搜尋遊戲或上傳圖片，拖進各個等級排名，再匯出成一張圖片。"
