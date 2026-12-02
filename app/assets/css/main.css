@@ -110,6 +110,10 @@
     --font-cjk-ko: "Noto Sans KR Variable", "Noto Sans JP Variable", "Noto Sans SC Variable", "Noto Sans TC Variable";
     /* The UI language's order, for text tagged with a non-CJK language. */
     --font-cjk-ui: var(--font-cjk-ja);
+    /* Code fonts carry no CJK, so `--font-mono` puts the Noto CJK families
+       between these and `monospace`: otherwise kana, Han and Hangul in a mono
+       field fall through to whatever the OS picks. */
+    --font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New";
   }
   html:lang(zh) {
     --font-cjk-ui: var(--font-cjk-sc);
@@ -126,21 +130,34 @@
      so what reaches this rule is a kanji-only title nobody can attribute. */
   [lang] {
     --font-sans: var(--font-latin), var(--font-cjk-ui), var(--font-tail);
+    --font-mono: var(--font-code), var(--font-cjk-ui), monospace;
     font-family: var(--font-sans);
   }
   [lang]:lang(ja) {
     --font-sans: "CJK Punct JP", var(--font-latin), var(--font-cjk-ja), var(--font-tail);
+    --font-mono: var(--font-code), var(--font-cjk-ja), monospace;
   }
   [lang]:lang(zh) {
     --font-sans: "CJK Punct SC", var(--font-latin), var(--font-cjk-sc), var(--font-tail);
+    --font-mono: var(--font-code), var(--font-cjk-sc), monospace;
   }
   /* After the zh rule: same specificity, so this one wins for Traditional. */
   [lang]:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
     --font-sans: "CJK Punct TC", var(--font-latin), var(--font-cjk-tc), var(--font-tail);
+    --font-mono: var(--font-code), var(--font-cjk-tc), monospace;
   }
   [lang]:lang(ko) {
     --font-sans: var(--font-latin), var(--font-cjk-ko), var(--font-tail);
+    --font-mono: var(--font-code), var(--font-cjk-ko), monospace;
   }
+}
+
+/* The Markdown editor (CodeMirror) hard-codes a system mono stack on
+   .cm-scroller from a style sheet it injects at runtime, after this file and
+   outside any layer, so only !important gets the site's stack in. Posts are
+   prose, mostly CJK, so it writes in the page's own font, not a code font. */
+.cm-editor .cm-scroller {
+  font-family: var(--font-sans) !important;
 }
 
 /* Tailwind v4 Preflight resets <button> to the default cursor; restore the
