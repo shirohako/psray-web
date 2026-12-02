@@ -126,12 +126,14 @@ async function reload() {
 
   <Dialog v-model:open="removeOpen" size="md">
     <template #title>删除 PSN 账号</template>
-    <p class="text-sm text-slate-600">
+    <p class="p-5 text-[13px] leading-relaxed text-slate-600">
       删除「{{ removing?.label }}」后 bridge 不再使用它，缓存的会话一并丢弃。其他账号照常工作。
     </p>
-    <div class="mt-4 flex justify-end gap-2">
-      <button type="button" class="admin-button" @click="removing = null">取消</button>
-      <button type="button" class="admin-button admin-danger" @click="confirmRemove">删除</button>
-    </div>
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="admin-button" @click="removing = null">取消</button>
+        <button type="button" class="admin-button admin-danger" @click="confirmRemove">删除</button>
+      </div>
+    </template>
   </Dialog>
 </template>
