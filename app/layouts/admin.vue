@@ -2,6 +2,7 @@
 import {
   LayoutDashboard,
   Layers,
+  Layers2,
   ListTodo,
   Clock,
   TriangleAlert,
@@ -64,6 +65,7 @@ const groups = [
     items: [
       { name: '游戏', to: '/admin/games', icon: Gamepad2 },
       { name: '奖杯组', to: '/admin/trophy-sets', icon: Trophy },
+      { name: '镜像版本', to: '/admin/trophy-stacks', icon: Layers2 },
       { name: '系列', to: '/admin/series', icon: Layers },
       { name: '奖杯 Tip', to: '/admin/tips', icon: Lightbulb },
     ],

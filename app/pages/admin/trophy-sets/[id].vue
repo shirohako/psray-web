@@ -351,8 +351,8 @@ const refreshChanged = computed(() => {
           </button>
           <button v-for="tab in manualTabs" :key="`manual-${tab.code}`" type="button" role="tab" class="admin-utab" :aria-selected="manualLanguage === tab.code" @click="openManual(tab.code)">
             {{ tab.label }}
-            <span v-if="tab.takenOver" class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-500" title="已有官方翻译（本组或同组），前台不再使用这份">已被官方接管</span>
-            <span v-else-if="tab.inapplicable" class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-500" title="托管的那套已不在同组，本组前台暂不显示">暂不生效</span>
+            <span v-if="tab.takenOver" class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-500" title="已有官方翻译（本组或镜像版本），前台不再使用这份">已被官方接管</span>
+            <span v-else-if="tab.inapplicable" class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-500" title="托管的那套已不是镜像版本，本组前台暂不显示">暂不生效</span>
             <span v-else class="rounded-full border border-dashed border-violet-200 bg-violet-50 px-1.5 text-[11px] font-semibold text-violet-700">非官方</span>
             <span v-if="tab.hostId" class="text-[11px] font-normal text-slate-400" :title="`托管在 #${tab.hostId}`">#{{ tab.hostId }}</span>
           </button>

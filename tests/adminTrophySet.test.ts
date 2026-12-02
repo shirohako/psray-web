@@ -227,9 +227,9 @@ describe('stacks', () => {
       [1, true, '托管在这套，总是使用'],
       [2, false, null],
       [3, false, null],
-      [4, true, '已在用同组另一份同语言人工翻译'],
+      [4, true, '已在用镜像版本的另一份同语言人工翻译'],
       // A stale tick can only be taken off.
-      [5, false, '已不在同组，勾选暂不生效'],
+      [5, false, '已不是镜像版本，勾选暂不生效'],
     ])
     expect(checkedTargets(options)).toEqual([1, 2, 5])
     expect(idsDiffer([1, 2, 5], [5, 2, 1])).toBe(false)
@@ -240,8 +240,8 @@ describe('stacks', () => {
   it('labels sets and the stack state', () => {
     expect(adminSetLabel({ id: 25119, platform: ['PS4', 'PS5'], region: 'AS' })).toBe('#25119 · PS4/PS5 · AS')
     expect(adminSetLabel({ id: 4, platform: [], region: null })).toBe('#4')
-    expect(stackStatusLabel(stack())).toBe('没有同组的版本')
-    expect(stackStatusLabel(stack({ members: [member(7), member(8)] }))).toBe('同组共 3 套')
-    expect(stackStatusLabel(stack({ status: 'excluded', excluded: true }))).toBe('已排除出同组')
+    expect(stackStatusLabel(stack())).toBe('没有镜像版本')
+    expect(stackStatusLabel(stack({ members: [member(7), member(8)] }))).toBe('镜像版本共 3 套')
+    expect(stackStatusLabel(stack({ status: 'excluded', excluded: true }))).toBe('已移出镜像版本')
   })
 })

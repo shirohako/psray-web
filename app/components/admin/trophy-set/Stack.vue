@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Ban, ExternalLink, Layers, Undo2 } from 'lucide'
+import { Ban, ExternalLink, Layers, Layers2, Undo2 } from 'lucide'
 import type { AdminTrophySetDetail } from '~/types/admin'
 import { adminLanguageName, adminSetLabel, STACK_OTHER_REASON, stackStatusLabel } from '~/utils/adminTrophySet'
 
 /**
- * 同组: the versions of the same game with identical trophies
+ * 镜像版本: the versions of the same game with identical trophies
  * (docs/api/admin/trophy-sets/stack.md). They lend each other the official
  * languages they lack, use the manual translations ticked for them and show
  * each other's tips. It is worked out automatically; when a wrong game link
@@ -21,15 +21,15 @@ const stack = computed(() => props.detail.stack)
 
 async function setExcluded(excluded: boolean) {
   const message = excluded
-    ? '把这套排除出同组？立即生效：它的语言、人工翻译、留言不再借给同组的其他版本，别的版本也不再借给它；它托管的人工翻译对其他版本暂不生效（勾选保留）。'
-    : '取消排除？奖杯构成仍然相同的话，这套立即回到同组，互相显示翻译和留言。'
+    ? '把这套移出镜像版本？立即生效：它的语言、人工翻译、留言不再借给其他镜像版本，别的版本也不再借给它；它托管的人工翻译对其他版本暂不生效（勾选保留）。'
+    : '取消排除？奖杯构成仍然相同的话，这套立即重新成为镜像版本，互相显示翻译和留言。'
   if (!window.confirm(message)) return
   busy.value = true
   error.value = null
   notice.value = ''
   try {
     const detail = await api.write<AdminTrophySetDetail>(`/trophy-sets/${props.detail.id}/stack`, { excluded }, 'put')
-    notice.value = excluded ? '已排除出同组' : '已取消排除'
+    notice.value = excluded ? '已移出镜像版本' : '已取消排除'
     emit('changed', detail)
   } catch (e) {
     error.value = e
@@ -42,10 +42,11 @@ async function setExcluded(excluded: boolean) {
 <template>
   <section v-if="stack" class="admin-panel">
     <header class="admin-panel-head">
-      <h2 class="admin-panel-title">同组</h2>
+      <h2 class="admin-panel-title">镜像版本</h2>
       <div class="flex flex-wrap items-center gap-2">
+        <NuxtLink v-if="stack.members.length || stack.others.length" :to="`/admin/trophy-stacks/${detail.id}`" class="admin-button"><LucideIcon :icon="Layers2" class="size-3.5" />镜像版本查看器</NuxtLink>
         <button v-if="stack.excluded" type="button" class="admin-button" :disabled="busy" @click="setExcluded(false)"><LucideIcon :icon="Undo2" class="size-3.5" />取消排除</button>
-        <button v-else-if="stack.status === 'ok'" type="button" class="admin-button text-red-700" :disabled="busy" @click="setExcluded(true)"><LucideIcon :icon="Ban" class="size-3.5" />排除出同组</button>
+        <button v-else-if="stack.status === 'ok'" type="button" class="admin-button text-red-700" :disabled="busy" @click="setExcluded(true)"><LucideIcon :icon="Ban" class="size-3.5" />移出镜像版本</button>
       </div>
     </header>
 
@@ -90,7 +91,7 @@ async function setExcluded(excluded: boolean) {
 
       <!-- Same game, not in the stack -->
       <div v-if="stack.others.length">
-        <p class="mb-1 text-xs text-slate-500">同一游戏、不在同组的奖杯组</p>
+        <p class="mb-1 text-xs text-slate-500">同一游戏、不是镜像版本的奖杯组</p>
         <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
           <li v-for="other in stack.others" :key="other.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
             <NuxtLink :to="`/admin/trophy-sets/${other.id}`" class="text-[13px] text-slate-700 hover:underline">{{ adminSetLabel(other) }}</NuxtLink>

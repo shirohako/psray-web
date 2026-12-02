@@ -453,7 +453,7 @@
       "currentSet": "当前奖杯组",
       "setCount": "{n} 套奖杯",
       "owners": "{count} 玩过",
-      "sameStack": "同组",
+      "sameStack": "镜像版本",
       "sameStackHint": "奖杯完全相同的版本，翻译和留言互通。"
     },
     "recentPlayers": {

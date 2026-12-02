@@ -360,9 +360,9 @@ export function manualTargetOptions(targets: readonly AdminManualTarget[]) {
     const note = target.is_host
       ? '托管在这套，总是使用'
       : target.blocked === 'other_manual' && !target.checked
-        ? '已在用同组另一份同语言人工翻译'
+        ? '已在用镜像版本的另一份同语言人工翻译'
         : !target.in_stack
-            ? '已不在同组，勾选暂不生效'
+            ? '已不是镜像版本，勾选暂不生效'
             : null
     return { ...target, locked, note }
   })
@@ -381,17 +381,17 @@ export function idsDiffer(a: readonly number[], b: readonly number[]): boolean {
 /** Why a set of the same game is not in the stack. */
 export const STACK_OTHER_REASON: Record<AdminStackOtherReason, string> = {
   structure: '奖杯构成不同',
-  excluded: '对方已排除出同组',
+  excluded: '对方已移出镜像版本',
   pending: '奖杯构成还没计算',
   same: '构成相同，但本组已排除',
 }
 
-/** One line for the stack's state: 同组 N 套 / 已排除 / 未关联游戏 / 待计算. */
+/** One line for the stack's state: 镜像版本 N 套 / 已排除 / 未关联游戏 / 待计算. */
 export function stackStatusLabel(stack: AdminTrophySetStack): string {
   switch (stack.status) {
-    case 'ok': return stack.members.length ? `同组共 ${stack.members.length + 1} 套` : '没有同组的版本'
-    case 'excluded': return '已排除出同组'
-    case 'no_game': return '没关联游戏，不参与同组'
+    case 'ok': return stack.members.length ? `镜像版本共 ${stack.members.length + 1} 套` : '没有镜像版本'
+    case 'excluded': return '已移出镜像版本'
+    case 'no_game': return '没关联游戏，不参与镜像版本判断'
     case 'pending': return '奖杯构成还没计算'
   }
 }

@@ -591,6 +591,65 @@ export interface AdminTrophySetStack {
   /** Official languages the front pages borrow from the stack, and from which set. */
   borrowed_languages: { language_code: string, from_trophy_set: AdminTrophySetRef }[]
 }
+/** `GET /trophy-stacks` row: one stack of two or more sets (docs/api/admin/trophy-stacks). */
+export interface AdminTrophyStackRow {
+  /** The set to open the stack with: the one with the most owners. */
+  id: number
+  game: { id: number, name: string | null, cover: MediaImage | null }
+  set_count: number
+  /** Owners of all its sets together. */
+  owners: number
+  defined_trophies: TrophyCountsRecord | null
+  icon_url: string | null
+  /** Official languages of any of its sets, in PSN order. */
+  languages: string[]
+  manual_languages: string[]
+  members: (AdminTrophySetRef & {
+    np_communication_id: string
+    name: string
+    owners: number
+    default_language: string | null
+    official_languages: string[]
+  })[]
+}
+/** Where a set's front page gets one language from, in the stack viewer. */
+export interface AdminStackLanguageCell {
+  source: 'official' | 'manual'
+  is_default: boolean
+  /** Borrowed from this stacked set; `null` for the set's own. */
+  from_trophy_set_id: number | null
+  /** The set a manual translation is stored on. */
+  host_set_id: number | null
+}
+/** `GET /trophy-stacks/{id}`: a stack as a whole, `{id}` being any of its sets. */
+export interface AdminTrophyStackDetail {
+  trophy_set_id: number
+  status: AdminTrophySetStack['status']
+  excluded: boolean
+  structure_signature: string | null
+  game: { id: number, name: string | null, cover: MediaImage | null } | null
+  members: (AdminStackMember & {
+    icon_url: string | null
+    version: string
+    defined_trophies: TrophyCountsRecord | null
+    tip_count: number
+    updated_at: string | null
+  })[]
+  /** Every language shown by any set; `cells` follow `members`, `null` where the set lacks it. */
+  languages: { language_code: string, cells: (AdminStackLanguageCell | null)[] }[]
+  /** Manual translations hosted on its sets, and the sets ticked for each. */
+  manual_translations: {
+    language_code: string
+    name: string
+    host: AdminTrophySetRef
+    targets: number[]
+    taken_over_by: AdminTrophySetRef | null
+    updated_at: string | null
+  }[]
+  /** All tips on its sets, and how many the front pages show (one per user per trophy across the stack). */
+  tips: { total: number, shown: number }
+  others: AdminStackOther[]
+}
 /** `GET /trophy-sets/{id}`; list rows carry everything but the fields below. Texts are in `language`. */
 export interface AdminTrophySetDetail extends AdminTrophySet {
   detail?: string | null

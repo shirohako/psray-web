@@ -83,7 +83,7 @@ async function create() {
     <Transition mode="out-in" enter-active-class="transition duration-150 ease-out motion-reduce:transition-none" enter-from-class="opacity-0 translate-x-2" leave-active-class="transition duration-100 ease-in motion-reduce:transition-none" leave-to-class="opacity-0">
       <!-- Step 1: the language -->
       <div v-if="!picked" key="languages" class="p-3">
-        <p class="px-2 pb-2 text-xs text-slate-500">只能选 PSN 没有官方翻译的语言（同组的版本也都没有），加上的翻译在前台标为非官方。</p>
+        <p class="px-2 pb-2 text-xs text-slate-500">只能选 PSN 没有官方翻译的语言（镜像版本也都没有），加上的翻译在前台标为非官方。</p>
         <label class="mx-1 mb-2 flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 focus-within:border-slate-900">
           <LucideIcon :icon="Search" class="size-3.5 text-slate-400" />
           <input v-model="query" class="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400" placeholder="搜索语言" />
@@ -100,8 +100,8 @@ async function create() {
               <span class="text-[13px]">{{ option.label }}</span>
               <span class="text-[11px] text-slate-400">{{ option.code }}</span>
               <span v-if="option.state === 'official'" class="ml-auto rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-400">已有官方翻译</span>
-              <span v-else-if="option.state === 'stack_official'" class="ml-auto rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-400">同组 #{{ option.set?.id }} 有官方翻译，前台已显示</span>
-              <span v-else-if="option.state === 'stack_manual'" class="ml-auto rounded-full border border-dashed border-violet-200 bg-white px-2 py-px text-[11px] font-semibold text-violet-700">同组 #{{ option.set?.id }} 已有，去那里编辑</span>
+              <span v-else-if="option.state === 'stack_official'" class="ml-auto rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-400">镜像版本 #{{ option.set?.id }} 有官方翻译，前台已显示</span>
+              <span v-else-if="option.state === 'stack_manual'" class="ml-auto rounded-full border border-dashed border-violet-200 bg-white px-2 py-px text-[11px] font-semibold text-violet-700">镜像版本 #{{ option.set?.id }} 已有，去那里编辑</span>
               <span v-else-if="option.state === 'manual'" class="ml-auto rounded-full border border-dashed border-violet-200 bg-violet-50 px-2 py-px text-[11px] font-semibold text-violet-700">已添加，打开</span>
             </button>
           </li>
@@ -122,7 +122,7 @@ async function create() {
         </div>
         <fieldset v-if="members.length">
           <legend class="mb-1.5 text-xs font-medium text-slate-700">适用的版本</legend>
-          <p class="mb-1.5 text-xs text-slate-400">同组的版本奖杯完全一样，一份翻译就够了。翻译存在本套，勾选的版本前台都显示它。</p>
+          <p class="mb-1.5 text-xs text-slate-400">镜像版本奖杯完全一样，一份翻译就够了。翻译存在本套，勾选的版本前台都显示它。</p>
           <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
             <li class="flex items-center gap-2 px-3 py-1.5 text-[13px]">
               <input type="checkbox" checked disabled class="size-3.5" />

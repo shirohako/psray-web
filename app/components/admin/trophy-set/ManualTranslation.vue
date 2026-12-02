@@ -169,7 +169,7 @@ const inputTone = (key: TextKey) => problems.value.includes(key)
       <LucideIcon :icon="CircleAlert" class="mt-0.5 size-4 shrink-0 text-amber-700" />
       <div class="min-w-0 flex-1 text-xs leading-relaxed">
         <template v-if="takenOverBy && takenOverBy.id !== detail.id">
-          <p class="text-[13px] font-semibold text-amber-800">同组的 {{ adminSetLabel(takenOverBy) }} 已有官方{{ languageName }}翻译，前台改用官方的</p>
+          <p class="text-[13px] font-semibold text-amber-800">镜像版本 {{ adminSetLabel(takenOverBy) }} 已有官方{{ languageName }}翻译，前台改用官方的</p>
           <p class="text-slate-600">这份非官方翻译不再显示，只留在这里备查，不能再修改。想调整官方译文，到 <NuxtLink :to="`/admin/trophy-sets/${takenOverBy.id}`" class="underline">#{{ takenOverBy.id }}</NuxtLink> 的「{{ languageName }}」标签页里改。</p>
         </template>
         <template v-else>
@@ -182,9 +182,9 @@ const inputTone = (key: TextKey) => problems.value.includes(key)
     <div v-else-if="!applies" class="flex flex-wrap items-start gap-3 border-b border-amber-200 bg-amber-50 px-4 py-3">
       <LucideIcon :icon="CircleAlert" class="mt-0.5 size-4 shrink-0 text-amber-700" />
       <div class="min-w-0 flex-1 text-xs leading-relaxed">
-        <p class="text-[13px] font-semibold text-amber-800">这份翻译托管在 {{ host ? adminSetLabel(host) : '别的版本' }}，它已不在本组的同组里，本组前台暂不显示</p>
+        <p class="text-[13px] font-semibold text-amber-800">这份翻译托管在 {{ host ? adminSetLabel(host) : '别的版本' }}，它已不是本组的镜像版本，本组前台暂不显示</p>
         <p class="text-slate-600">
-          可能是关联的游戏变了、被排除出同组，或 PSN 更新后奖杯构成不同了。同组恢复后自动生效；这期间在这里不能修改，只能解除。
+          可能是关联的游戏变了、被移出镜像版本，或 PSN 更新后奖杯构成不同了。恢复为镜像版本后自动生效；这期间在这里不能修改，只能解除。
           <NuxtLink v-if="host" :to="`/admin/trophy-sets/${host.id}`" class="underline">到 #{{ host.id }} 查看</NuxtLink>
         </p>
       </div>
@@ -193,7 +193,7 @@ const inputTone = (key: TextKey) => problems.value.includes(key)
     <div v-else class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-violet-50/40 px-4 py-2.5">
       <LucideIcon :icon="Languages" class="size-4 text-violet-600" />
       <span class="text-[13px] text-slate-700">非官方翻译</span>
-      <span class="text-xs text-slate-500">PSN 没有{{ languageName }}时前台使用；PSN 以后出了官方翻译（包括同组的版本）会自动接管</span>
+      <span class="text-xs text-slate-500">PSN 没有{{ languageName }}时前台使用；PSN 以后出了官方翻译（包括镜像版本）会自动接管</span>
       <span v-if="!isHost && host" class="text-xs text-slate-500">
         托管在 <NuxtLink :to="`/admin/trophy-sets/${host.id}`" class="font-medium text-violet-700 underline-offset-2 hover:underline">{{ adminSetLabel(host) }}</NuxtLink>，在这里改也是改那一份
       </span>
@@ -239,7 +239,7 @@ const inputTone = (key: TextKey) => problems.value.includes(key)
       <fieldset v-if="targetOptions.length > 1" class="border-b border-slate-200 px-4 py-3">
         <legend class="sr-only">适用的版本</legend>
         <p class="mb-2 text-xs text-slate-500">
-          <span class="font-medium text-slate-700">适用的版本</span>：同组的版本奖杯完全一样，勾选的都显示这份翻译。
+          <span class="font-medium text-slate-700">适用的版本</span>：镜像版本奖杯完全一样，勾选的都显示这份翻译。
         </p>
         <div class="flex flex-wrap gap-2">
           <label

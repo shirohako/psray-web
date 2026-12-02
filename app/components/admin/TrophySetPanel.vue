@@ -23,8 +23,8 @@ const edits = computed(() => overrideSummary(props.detail.overrides ?? []))
 /** Why a manual translation chip is grey: taken over by an official one, or its host left the stack. */
 function manualChip(t: NonNullable<AdminTrophySetDetail['manual_translations']>[number]) {
   const host = t.host && !t.is_host ? `，托管在 #${t.host.id}` : ''
-  if (t.taken_over) return { muted: true, state: '已被官方接管', title: `${t.taken_over_by && t.taken_over_by.id !== props.detail.id ? `同组 #${t.taken_over_by.id}` : 'PSN'} 已有官方翻译，前台不再使用这份${host}` }
-  if (t.applies === false) return { muted: true, state: '暂不生效', title: `托管的 #${t.host?.id} 已不在同组，本组前台暂不显示` }
+  if (t.taken_over) return { muted: true, state: '已被官方接管', title: `${t.taken_over_by && t.taken_over_by.id !== props.detail.id ? `镜像版本 #${t.taken_over_by.id}` : 'PSN'} 已有官方翻译，前台不再使用这份${host}` }
+  if (t.applies === false) return { muted: true, state: '暂不生效', title: `托管的 #${t.host?.id} 已不是镜像版本，本组前台暂不显示` }
   return { muted: false, state: `${t.translated}/${t.total}`, title: `已翻译 ${t.translated} / ${t.total}${host}` }
 }
 const counts = computed(() => (['platinum', 'gold', 'silver', 'bronze'] as const)
@@ -134,7 +134,7 @@ const TYPE_RING: Record<string, string> = {
         </dd>
       </div>
       <div class="flex gap-3 border-t border-slate-100 py-2.5">
-        <dt class="w-20 shrink-0 text-slate-500">同组</dt>
+        <dt class="w-20 shrink-0 text-slate-500">镜像版本</dt>
         <dd class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <span v-if="!loaded" class="text-slate-400">加载中…</span>
           <template v-else-if="detail.stack">
@@ -142,6 +142,7 @@ const TYPE_RING: Record<string, string> = {
               <LucideIcon :icon="Layers" class="size-3.5" :class="detail.stack.members.length ? 'text-emerald-600' : ''" />{{ stackStatusLabel(detail.stack) }}
             </span>
             <NuxtLink v-for="member in detail.stack.members" :key="member.id" :to="`/admin/trophy-sets/${member.id}`" class="admin-count hover:underline">#{{ member.id }}{{ member.region ? ` ${member.region}` : '' }}</NuxtLink>
+            <NuxtLink v-if="detail.stack.members.length || detail.stack.others.length" :to="`/admin/trophy-stacks/${detail.id}`" class="text-xs text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline">查看器</NuxtLink>
           </template>
           <span v-else class="text-slate-400">—</span>
         </dd>
@@ -173,7 +174,7 @@ const TYPE_RING: Record<string, string> = {
               v-if="detail.stack?.borrowed_languages.length"
               class="admin-count"
               :title="detail.stack.borrowed_languages.map(l => `${adminLanguageName(l.language_code)}（#${l.from_trophy_set.id}）`).join('、')"
-            >另从同组借用 {{ detail.stack.borrowed_languages.length }} 种</span>
+            >另从镜像版本借用 {{ detail.stack.borrowed_languages.length }} 种</span>
           </template>
         </dd>
       </div>
