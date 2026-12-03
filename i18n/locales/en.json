@@ -1279,7 +1279,7 @@
     },
     "paged": "{title} – Page {page}",
     "saveTransfer": {
-      "title": "Save transfer platinums: PS4 ⇄ PS5 auto-pop trophy list",
+      "title": "Save transfer auto-pop: PS4 ⇄ PS5 games whose trophies pop from a save",
       "description": "Games with separate PS4 and PS5 trophy lists where loading a save from one version unlocks the other's trophies."
     }
   },
@@ -2079,7 +2079,7 @@
         "description": "Compares the order and spacing of a player's trophies in a popular game with most platinum holders to estimate whether it looks like normal play."
       },
       "saveTransfer": {
-        "name": "Save transfer platinums",
+        "name": "Save transfer auto-pop",
         "description": "PS4 and PS5 games where carrying a save over makes the other version's trophies pop."
       }
     }
@@ -2256,19 +2256,19 @@
     "saveTransferLink": "How saves carry over in this game"
   },
   "saveTransfer": {
-    "title": "Save transfer platinums",
+    "title": "Save transfer auto-pop",
     "intro": "Some games have separate PS4 and PS5 trophy lists, and loading a save from one version makes the other's trophies pop on their own. Finish one, and the other can be minutes away. The arrow shows which way saves can go.",
     "tier": {
       "instant": {
-        "name": "Instant platinum",
+        "name": "Auto-pop",
         "hint": "Load the save and every trophy pops, platinum included."
       },
       "partial": {
-        "name": "Partial pop",
+        "name": "Partial auto-pop",
         "hint": "A batch of trophies pops when you load the save; the rest you still earn."
       },
       "retrigger": {
-        "name": "Re-trigger",
+        "name": "Re-earn",
         "hint": "The save carries over, but trophies don't pop by themselves: trigger them again from that save."
       }
     },
@@ -2315,7 +2315,7 @@
       "confirmed": {
         "label": "Admin confirmed",
         "yes": "An admin has checked this entry.",
-        "no": "Not checked by an admin yet. This comes from player-made lists or PSRay records."
+        "no": "Not checked by an admin yet. Most entries are added automatically from PSRay players' trophy records."
       },
       "more": "More",
       "less": "Less"
