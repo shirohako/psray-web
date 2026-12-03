@@ -143,7 +143,7 @@ function afterRetry(uuid: string, reload: () => Promise<unknown>, close: () => v
             <dd class="font-medium text-slate-700">{{ queue.delayed }}</dd>
           </div>
           <div>
-            <dt class="text-slate-400">已保留</dt>
+            <dt class="text-slate-400">执行中</dt>
             <dd class="font-medium text-slate-700">{{ queue.reserved }}</dd>
           </div>
         </dl>
@@ -174,7 +174,7 @@ function afterRetry(uuid: string, reload: () => Promise<unknown>, close: () => v
     v-if="tab === 'live'"
     key="live"
     title="实时任务"
-    description="Horizon 数据按配置定期过期；已保留包含正在执行及等待超时回收的任务。"
+    description="Horizon 数据按配置定期过期；执行中也包括 worker 已退出、等超时后放回队列的任务。"
     embedded
     endpoint="/queue-jobs"
     detail-base="/queue-jobs"

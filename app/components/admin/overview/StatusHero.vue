@@ -180,7 +180,7 @@ const issues = computed(() => checks.value.filter((c) => !c.ok).length)
           {{ totals.waiting.toLocaleString() }}
         </dd>
         <dd class="mt-0.5 text-xs text-slate-500 tabular-nums">
-          延迟 {{ totals.delayed.toLocaleString() }} · 已保留
+          延迟 {{ totals.delayed.toLocaleString() }} · 执行中
           {{ totals.reserved.toLocaleString() }}
         </dd>
       </div>

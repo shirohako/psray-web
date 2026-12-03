@@ -8,7 +8,7 @@ const props = defineProps<{ summary: QueueSummary }>()
 const segments = [
   { key: 'waiting', label: '等待', color: 'bg-slate-900' },
   { key: 'delayed', label: '延迟', color: 'bg-slate-400' },
-  { key: 'reserved', label: '已保留', color: 'bg-slate-200' },
+  { key: 'reserved', label: '执行中', color: 'bg-slate-200' },
 ] as const
 const queueScale = computed(() =>
   Math.max(
@@ -53,7 +53,7 @@ const queueScale = computed(() =>
         v-for="queue in summary.queues"
         :key="queue.name"
         class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_4rem] items-center gap-4"
-        :title="`${queue.name}：等待 ${queue.waiting} · 延迟 ${queue.delayed} · 已保留 ${queue.reserved}`"
+        :title="`${queue.name}：等待 ${queue.waiting} · 延迟 ${queue.delayed} · 执行中 ${queue.reserved}`"
       >
         <span class="truncate font-mono text-xs text-slate-600">{{
           queue.name
