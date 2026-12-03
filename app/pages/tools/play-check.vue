@@ -63,20 +63,34 @@ function acceptNotice() {
 }
 
 // "How it works" (`ToolsPlayCheckHow`) starts open on the bare tool, closed on
-// a link that already names a player (a shared result). A check closes it and,
-// once the answer has rendered, scrolls the page down to it: `revealPending`
-// asks the load the check starts to call `revealResults` when it ends.
+// a link that already names a player (a shared result). Checking a player or
+// entering one of their games closes it and, once the answer has rendered,
+// scrolls the page to it: `reveal` asks the load that ends next to call
+// `revealResults`. `fromTop` is for a game link opened afresh, which scrolls
+// only if nobody has moved the page yet (the reader, or the browser restoring
+// a reload's position).
 const howOpen = ref(!query.value.psnid)
 let howSettlesAt = 0
-let revealPending = false
+let reveal: 'always' | 'fromTop' | null = null
 
-async function revealResults() {
+function closeHow() {
+  if (!howOpen.value) return
+  howOpen.value = false
+  howSettlesAt = Date.now() + PLAY_CHECK_HOW_FOLD_MS
+}
+
+function scrollToResults(behavior: ScrollBehavior) {
+  document.getElementById('play-check-results')?.scrollIntoView({ block: 'start', behavior })
+}
+
+async function revealResults(onlyFromTop: boolean) {
   // Scroll only once the fold has finished closing, so the target has stopped moving.
   const wait = howSettlesAt - Date.now()
   if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
   await nextTick()
+  if (onlyFromTop && window.scrollY > 0) return
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-  document.getElementById('play-check-results')?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
+  scrollToResults(reduceMotion ? 'auto' : 'smooth')
 }
 
 function onSubmit() {
@@ -86,11 +100,8 @@ function onSubmit() {
     noticeOpen.value = true
     return
   }
-  if (howOpen.value) {
-    howOpen.value = false
-    howSettlesAt = Date.now() + PLAY_CHECK_HOW_FOLD_MS
-  }
-  revealPending = true
+  closeHow()
+  reveal = 'always'
   if (psnid === query.value.psnid && !query.value.set) {
     void loadGames()
     return
@@ -136,9 +147,10 @@ async function load<T>(request: () => Promise<T>, apply: (value: T) => void) {
   finally {
     if (current === generation) {
       loading.value = false
-      if (revealPending) {
-        revealPending = false
-        void revealResults()
+      if (reveal) {
+        const onlyFromTop = reveal === 'fromTop'
+        reveal = null
+        void revealResults(onlyFromTop)
       }
     }
   }
@@ -172,7 +184,21 @@ function refresh() {
 }
 
 onMounted(() => {
-  watch([() => query.value.psnid, () => query.value.set, acceptLanguage], refresh, { immediate: true })
+  // The first run is the page opening; Vue hands it `[]` as the old values, not undefined.
+  let opening = true
+  watch([() => query.value.psnid, () => query.value.set, acceptLanguage], ([, set], [, previousSet]) => {
+    // Entering a game: from the list, another game, back/forward, or a link opened afresh.
+    const entering = set !== null && (opening || set !== previousSet)
+    if (entering) {
+      closeHow()
+      reveal = opening ? 'fromTop' : 'always'
+    }
+    void refresh()
+    // From inside the page, jump at once to where the result will appear, so the
+    // wait isn't spent wherever the long games list had been scrolled to.
+    if (entering && !opening) void nextTick(() => scrollToResults('auto'))
+    opening = false
+  }, { immediate: true })
 })
 
 const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
