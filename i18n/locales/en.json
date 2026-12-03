@@ -2160,6 +2160,7 @@
         "note": "Shaded: the shares this player's total is above."
       },
       "deductions": "Deductions",
+      "total": "Total deductions",
       "rules": "Doesn't fit {violated} of {count} patterns",
       "ruleCount": "{violated} of {count} don't fit",
       "counted": "A trophy is scored only once per kind of pattern, so only {count} count as evidence.",

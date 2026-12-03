@@ -156,13 +156,18 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
 
     <!-- Verdict, then the three verdicts as a scale showing where the player is -->
     <div v-else class="space-y-4 border-b border-slate-100 p-4 sm:p-5">
-      <!-- Icon and verdict on one line; on a phone the description takes the full width under them. -->
-      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3">
+      <!-- Icon and verdict on one line, the total deduction at its right end; on a phone
+           the description takes the full width under them, from sm up the total spans both lines. -->
+      <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset sm:row-span-2 sm:size-10 sm:self-start" :class="look!.badge">
           <LucideIcon :icon="look!.icon" class="size-5" />
         </span>
         <p class="text-lg font-semibold leading-7" :class="look!.heading">{{ $t(`playCheck.verdict.${scored.verdict}.label`) }}</p>
-        <p class="col-span-2 mt-1.5 text-sm leading-6 text-slate-600 sm:col-span-1 sm:col-start-2 sm:mt-0">{{ $t(`playCheck.verdict.${scored.verdict}.description`) }}</p>
+        <div class="col-start-3 row-start-1 pl-2 text-right sm:row-span-2 sm:pl-4">
+          <p class="text-[11px] leading-4 font-medium text-slate-500 sm:text-xs">{{ $t('playCheck.result.total') }}</p>
+          <p class="mt-1 text-2xl leading-none font-bold tabular-nums sm:text-3xl" :class="look!.heading">{{ formatTotal(scored.score ?? 0) }}</p>
+        </div>
+        <p class="col-span-3 mt-1.5 text-sm leading-6 text-slate-600 sm:col-span-1 sm:col-start-2 sm:mt-0">{{ $t(`playCheck.verdict.${scored.verdict}.description`) }}</p>
       </div>
       <ToolsPlayCheckScale
         :verdict="scored.verdict!"

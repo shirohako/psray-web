@@ -2160,6 +2160,7 @@
         "note": "标色的是这位玩家超过的部分。"
       },
       "deductions": "扣分",
+      "total": "总扣分",
       "rules": "共 {count} 条规律，{violated} 条不符合",
       "ruleCount": "{violated} / {count} 条不符合",
       "counted": "同一个奖杯在同一类规律里只计一次分，所以只有 {count} 条计入证据。",
