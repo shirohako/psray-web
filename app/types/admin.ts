@@ -986,3 +986,98 @@ export interface AdminPsnSaved {
   account: AdminPsnAccount
 }
 
+
+// ── Save transfers ───────────────────────────────────────────────────────────
+
+export type AdminSaveTransferTier = 'instant' | 'partial' | 'retrigger'
+export type AdminSaveTransferStatus = 'published' | 'candidate' | 'hidden'
+export type AdminSaveTransferSource = 'detected' | 'admin'
+export type AdminSaveTransferSupport = 'confirmed' | 'weak' | 'none' | 'insufficient'
+export type AdminSaveTransferLockedField = 'status' | 'to_ps5' | 'to_ps4'
+
+/** A note left by the weekly check; `suggestion` is what the data says the tiers should be. */
+export interface AdminSaveTransferWarning {
+  code: 'direction_mismatch' | 'no_evidence' | 'evidence_dropped' | 'unmatched'
+  suggestion?: Partial<Record<'to_ps5' | 'to_ps4', AdminSaveTransferTier>>
+}
+
+/** One direction's evidence from the weekly check (`save-transfer:detect`). */
+export interface AdminSaveTransferEvidence {
+  /** `null` for a `retrigger` direction: left to admins, not checked (counts are 0). */
+  support: AdminSaveTransferSupport | null
+  tier: AdminSaveTransferTier | null
+  /** Platinum holders of the receiving side who also played the other generation (with trophy times). */
+  cross: number
+  /** Of them, who had a burst on the receiving side after playing the other generation first. */
+  transfer: number
+  /** Of those, whose platinum popped in the burst. */
+  instant: number
+  rate: number
+  control: number
+  control_rate: number | null
+  share_median: number | null
+  gap_median_hours: number | null
+}
+
+/** `GET /admin/save-transfers` item. */
+export interface AdminSaveTransferSummary {
+  id: number
+  /** Admin-set title; `null` means the lead list's name is shown. */
+  title: string | null
+  display_title: string | null
+  icon_url: string | null
+  game: { id: number; name: string } | null
+  to_ps5: AdminSaveTransferTier | null
+  to_ps4: AdminSaveTransferTier | null
+  status: AdminSaveTransferStatus
+  source: AdminSaveTransferSource
+  support: AdminSaveTransferSupport | null
+  to_ps5_support: AdminSaveTransferSupport | null
+  to_ps4_support: AdminSaveTransferSupport | null
+  transfer_players: number
+  popularity: number
+  flags: string[]
+  verified: boolean
+  locked_fields: AdminSaveTransferLockedField[]
+  warnings: AdminSaveTransferWarning[]
+  set_counts: { ps4: number; ps5: number }
+  revision: number
+  scanned_at: string | null
+  published_at: string | null
+  admin_edited_at: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface AdminSaveTransferMember {
+  trophy_set_id: number
+  generation: 'ps4' | 'ps5'
+  /** `auto`: added by the weekly check (removing it leaves a marker so it isn't re-added); `manual`: by an admin or the import. */
+  origin: 'auto' | 'manual'
+  /** Set when an admin removed an automatic member. */
+  removed_at: string | null
+  evidence: { cross: number; sampled: number; transfer: number; instant: number; control: number; control_bursts: number } | null
+  /** Play Check skips this set because of the entry. */
+  excluded: boolean
+  trophy_set: {
+    id: number
+    np_communication_id: string
+    name: string
+    platform: string[]
+    region: string | null
+    icon_url: string | null
+    owners: number
+    platinum_achievers: number
+    game_id: number | null
+  } | null
+  play_model: { status: string; current: boolean; reference_count: number; burst_rate: number; built_at: string } | null
+}
+
+/** `GET /admin/save-transfers/:id`. */
+export interface AdminSaveTransferDetail extends AdminSaveTransferSummary {
+  notes: Partial<Record<string, string>>
+  evidence: (Record<'to_ps5' | 'to_ps4', AdminSaveTransferEvidence> & { computed_at?: string }) | null
+  verified_at: string | null
+  verified_by_user_id: number | null
+  members: AdminSaveTransferMember[]
+}

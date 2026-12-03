@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  ArrowRightLeft,
   LayoutDashboard,
   Layers,
   Layers2,
@@ -67,6 +68,7 @@ const groups = [
       { name: '奖杯组', to: '/admin/trophy-sets', icon: Trophy },
       { name: '镜像版本', to: '/admin/trophy-stacks', icon: Layers2 },
       { name: '系列', to: '/admin/series', icon: Layers },
+      { name: '传档秒白', to: '/admin/save-transfers', icon: ArrowRightLeft },
       { name: '奖杯 Tip', to: '/admin/tips', icon: Lightbulb },
     ],
   },

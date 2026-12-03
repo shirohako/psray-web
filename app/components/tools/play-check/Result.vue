@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, CircleSlash, Info, Trophy } from 'lucide'
+import { ArrowRightLeft, ChevronRight, CircleSlash, Info, Trophy } from 'lucide'
 import type { PlayCheckHint, PlayCheckResult } from '~/services/playCheck'
 
 /**
@@ -151,7 +151,17 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
     <!-- Not scored: say why. -->
     <div v-if="!scored" class="flex items-start gap-3 border-b border-slate-100 p-4 text-sm leading-6 text-slate-600">
       <LucideIcon :icon="CircleSlash" class="mt-1 size-4 shrink-0 text-slate-400" />
-      <p>{{ $t(`playCheck.status.${result.status}`, { count: fmt(PLAY_CHECK_MIN_PLATINUM) }) }}</p>
+      <div>
+        <p>{{ $t(`playCheck.status.${result.status}`, { count: fmt(PLAY_CHECK_MIN_PLATINUM) }) }}</p>
+        <!-- Not scored because a save from the other generation pops this list: link to how. -->
+        <AppLink
+          v-if="result.status === 'save_import' && result.save_transfer"
+          :to="`/tools/save-transfer#${saveTransferAnchor(result.save_transfer.id)}`"
+          class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:underline"
+        >
+          <LucideIcon :icon="ArrowRightLeft" class="size-3.5" />{{ $t('playCheck.saveTransferLink') }}
+        </AppLink>
+      </div>
     </div>
 
     <!-- Verdict, then the three verdicts as a scale showing where the player is -->

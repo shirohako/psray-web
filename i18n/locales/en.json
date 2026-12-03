@@ -1277,7 +1277,11 @@
       "description": "Bug reports and suggestions for PSRay, with replies from the team.",
       "detailTitle": "Feedback #{id}"
     },
-    "paged": "{title} – Page {page}"
+    "paged": "{title} – Page {page}",
+    "saveTransfer": {
+      "title": "Save transfer platinums: PS4 ⇄ PS5 auto-pop trophy list",
+      "description": "Games with separate PS4 and PS5 trophy lists where loading a save from one version unlocks the other's trophies."
+    }
   },
   "games": {
     "title": "All games",
@@ -2058,7 +2062,8 @@
       "local": "Saved on your device",
       "export": "Image export",
       "statistics": "Statistical",
-      "monthly": "Updated monthly"
+      "monthly": "Updated monthly",
+      "weekly": "Updated weekly"
     },
     "items": {
       "api": {
@@ -2072,6 +2077,10 @@
       "playCheck": {
         "name": "Playing it straight?",
         "description": "Compares the order and spacing of a player's trophies in a popular game with most platinum holders to estimate whether it looks like normal play."
+      },
+      "saveTransfer": {
+        "name": "Save transfer platinums",
+        "description": "PS4 and PS5 games where carrying a save over makes the other version's trophies pop."
       }
     }
   },
@@ -2243,7 +2252,91 @@
       "feedbackLink": "let us know",
       "progress": "{checked} of {total} confirmed",
       "continue": "Continue"
-    }
+    },
+    "saveTransferLink": "How saves carry over in this game"
+  },
+  "saveTransfer": {
+    "title": "Save transfer platinums",
+    "intro": "Some games have separate PS4 and PS5 trophy lists, and loading a save from one version makes the other's trophies pop on their own. Finish one, and the other can be minutes away. The arrow shows which way saves can go.",
+    "tier": {
+      "instant": {
+        "name": "Instant platinum",
+        "hint": "Load the save and every trophy pops, platinum included."
+      },
+      "partial": {
+        "name": "Partial pop",
+        "hint": "A batch of trophies pops when you load the save; the rest you still earn."
+      },
+      "retrigger": {
+        "name": "Re-trigger",
+        "hint": "The save carries over, but trophies don't pop by themselves: trigger them again from that save."
+      }
+    },
+    "direction": {
+      "to_ps5": "PS4 → PS5",
+      "to_ps4": "PS5 → PS4",
+      "both": "Both ways"
+    },
+    "flags": {
+      "in_game_transfer": {
+        "name": "In-game transfer",
+        "hint": "Use the game's own transfer or import option rather than copying the save file."
+      },
+      "cloud_storage": {
+        "name": "Cloud saves",
+        "hint": "The save moves through cloud storage (PS Plus or the publisher's own)."
+      },
+      "keep_pre_trophy_save": {
+        "name": "Keep pre-trophy saves",
+        "hint": "Trophies pop when you reach their point again, so keep a save from just before each one."
+      },
+      "dlc_not_carried": {
+        "name": "DLC not carried",
+        "hint": "DLC trophies or progress don't carry over."
+      },
+      "publisher_account": {
+        "name": "Publisher account",
+        "hint": "Progress moves through a publisher account (EA, Ubisoft…) that has to be linked on both versions."
+      },
+      "account_progress": {
+        "name": "Online progress",
+        "hint": "An online game: progress lives on the server, so trophies follow your account rather than a save file."
+      },
+      "upgrade_required": {
+        "name": "Upgrade needed",
+        "hint": "Works through the PS5 upgrade (or the right edition); a separately bought PS5 copy may not read PS4 saves."
+      }
+    },
+    "entry": {
+      "version": "{platform}",
+      "regions": "+{count} region | +{count} regions",
+      "lists": "{count} {platform} trophy list, most played first | {count} {platform} trophy lists, most played first",
+      "listOwners": "{count} player | {count} players",
+      "confirmed": {
+        "label": "Admin confirmed",
+        "yes": "An admin has checked this entry.",
+        "no": "Not checked by an admin yet. This comes from player-made lists or PSRay records."
+      },
+      "more": "More",
+      "less": "Less"
+    },
+    "filters": {
+      "search": "Search games",
+      "direction": "Direction",
+      "allDirections": "All",
+      "sortLabel": "Sort",
+      "sort": {
+        "popular": "Most played",
+        "name": "Name",
+        "latest": "Newest"
+      },
+      "count": "{count} game | {count} games",
+      "clear": "Clear filters",
+      "empty": "No games match these filters.",
+      "elsewhere": "Show {count} match in other tiers | Show {count} matches in other tiers"
+    },
+    "empty": "The list is empty for now.",
+    "failed": "The list couldn't be loaded."
   },
   "tierlist": {
     "title": "Tier list",

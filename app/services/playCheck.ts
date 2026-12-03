@@ -10,6 +10,7 @@
  * `TROPHY_SET_NOT_FOUND`, `TOO_MANY_REQUESTS`.
  */
 
+import type { SaveTransferTier } from '~/services/saveTransfers'
 import type { TrophyType } from '~/services/trophies'
 
 /** Whether the set could be scored; anything but `ok` carries no score. */
@@ -121,6 +122,20 @@ export interface PlayCheckResult {
     built_at: string | null
   } | null
   hints: PlayCheckHint[]
+  /**
+   * The published save transfer entry the set belongs to (any tier), for a link
+   * to `/tools/save-transfer#st-{id}`; `null` when it's in none. `excluded`:
+   * this set is why the status is `save_import`.
+   */
+  save_transfer: {
+    id: number
+    generation: 'ps4' | 'ps5'
+    /** What happens on this set when a save from the other generation is loaded. */
+    tier: SaveTransferTier | null
+    excluded: boolean
+    to_ps5: SaveTransferTier | null
+    to_ps4: SaveTransferTier | null
+  } | null
   timeline: PlayCheckTimelineEntry[]
   // Present only when `status === 'ok'`.
   verdict?: PlayCheckVerdict

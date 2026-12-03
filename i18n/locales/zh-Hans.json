@@ -1277,7 +1277,11 @@
       "description": "PSRay 的问题报告、功能建议，以及管理员的回复。",
       "detailTitle": "反馈 #{id}"
     },
-    "paged": "{title}（第 {page} 页）"
+    "paged": "{title}（第 {page} 页）",
+    "saveTransfer": {
+      "title": "传档秒白：PS4 ⇄ PS5 继承存档自动解锁奖杯游戏一览",
+      "description": "PS4 版和 PS5 版各有一套奖杯、读取另一版存档就会自动解锁的游戏。"
+    }
   },
   "games": {
     "title": "全部游戏",
@@ -2058,7 +2062,8 @@
       "local": "保存在本机",
       "export": "导出图片",
       "statistics": "统计推断",
-      "monthly": "每月更新"
+      "monthly": "每月更新",
+      "weekly": "每周更新"
     },
     "items": {
       "api": {
@@ -2072,6 +2077,10 @@
       "playCheck": {
         "name": "是不是正常在玩",
         "description": "把玩家在热门游戏里拿奖杯的顺序和间隔，和大多数白金玩家比较，推断是不是正常游玩。"
+      },
+      "saveTransfer": {
+        "name": "传档秒白",
+        "description": "PS4 / PS5 之间传存档后，另一版奖杯会自动解锁的游戏。"
       }
     }
   },
@@ -2243,7 +2252,91 @@
       "feedbackLink": "向我们反馈",
       "progress": "已确认 {checked} / {total}",
       "continue": "确认并继续"
-    }
+    },
+    "saveTransferLink": "查看这个游戏怎么传档"
+  },
+  "saveTransfer": {
+    "title": "传档秒白",
+    "intro": "有些游戏的 PS4 版和 PS5 版各有一套奖杯，把一边的存档带到另一边读取，奖杯就会自动解锁——白完一版，另一版可能几分钟就能白金。箭头表示存档能往哪边传。",
+    "tier": {
+      "instant": {
+        "name": "秒白",
+        "hint": "读档后奖杯连白金一起自动弹出。"
+      },
+      "partial": {
+        "name": "部分跳杯",
+        "hint": "读档后弹出一大批奖杯，剩下的还要自己补。"
+      },
+      "retrigger": {
+        "name": "需重新触发",
+        "hint": "存档能继承，但奖杯不会自动弹出，要用继承的存档重新触发。"
+      }
+    },
+    "direction": {
+      "to_ps5": "PS4 → PS5",
+      "to_ps4": "PS5 → PS4",
+      "both": "双向"
+    },
+    "flags": {
+      "in_game_transfer": {
+        "name": "游戏内传档",
+        "hint": "要用游戏里的传档 / 导入功能，而不是直接复制存档。"
+      },
+      "cloud_storage": {
+        "name": "云存档",
+        "hint": "存档通过云存储转移（PS Plus 或厂商自己的云存档）。"
+      },
+      "keep_pre_trophy_save": {
+        "name": "保留跳杯前存档",
+        "hint": "奖杯要在对应节点重新触发，最好保留每个奖杯之前的存档。"
+      },
+      "dlc_not_carried": {
+        "name": "DLC 不继承",
+        "hint": "DLC 的奖杯或进度不会继承。"
+      },
+      "publisher_account": {
+        "name": "厂商账号",
+        "hint": "进度经由厂商账号（EA、育碧等）同步，两个版本都要绑定同一个账号。"
+      },
+      "account_progress": {
+        "name": "在线账号进度",
+        "hint": "在线游戏，进度存在服务器上，奖杯跟着账号走，不是读存档。"
+      },
+      "upgrade_required": {
+        "name": "需升级版",
+        "hint": "要通过 PS5 升级（或对应版本）才行，单独购买的 PS5 版可能读不了 PS4 存档。"
+      }
+    },
+    "entry": {
+      "version": "{platform} 版",
+      "regions": "+{count} 个地区版",
+      "lists": "{platform} 版的 {count} 个奖杯组（人数多的在前）",
+      "listOwners": "{count} 人玩过",
+      "confirmed": {
+        "label": "管理员确认",
+        "yes": "管理员已核对过这一条。",
+        "no": "管理员还没核对这一条：信息来自玩家整理的清单或站内数据。"
+      },
+      "more": "展开",
+      "less": "收起"
+    },
+    "filters": {
+      "search": "搜索游戏",
+      "direction": "方向",
+      "allDirections": "全部",
+      "sortLabel": "排序",
+      "sort": {
+        "popular": "人气",
+        "name": "名称",
+        "latest": "最新收录"
+      },
+      "count": "{count} 个游戏",
+      "clear": "清除筛选",
+      "empty": "没有符合条件的游戏。",
+      "elsewhere": "其他档位里有 {count} 个结果，查看全部"
+    },
+    "empty": "列表暂时是空的。",
+    "failed": "列表加载失败。"
   },
   "tierlist": {
     "title": "Tier 榜单",

@@ -32,6 +32,9 @@ const timelineDots: { at: number, tone: string }[] = [
 ]
 // Deductions per dimension (position, order, time), as bar widths in px.
 const dimensionBars = [22, 14, 46]
+
+// Trophies on the PS5 card: grey until hovered, then they pop (left to right) and the last one is the platinum.
+const poppedTrophies = [0, 1, 2, 3, 4]
 </script>
 
 <template>
@@ -73,6 +76,34 @@ const dimensionBars = [22, 14, 46]
           <span class="h-1.5 w-8 rounded-full bg-slate-200" />
           <span class="h-1.5 rounded-full bg-slate-600" :style="{ width: `${width}px` }" />
         </div>
+      </div>
+    </div>
+
+    <div v-else-if="tool === 'saveTransfer'" class="absolute inset-x-6 top-6 flex items-center justify-center gap-3 transition-transform duration-500 ease-out group-hover:-translate-y-1 motion-reduce:transition-none">
+      <!-- A PS4 list (landscape), an arrow, a PS5 list (square) whose trophies pop on hover. -->
+      <div class="flex h-14 w-24 flex-col justify-between rounded-md border border-slate-200 bg-white p-2 shadow-sm">
+        <span class="h-1.5 w-10 rounded-full bg-slate-300" />
+        <span class="flex gap-1">
+          <span v-for="dot in 4" :key="dot" class="size-2 rounded-full bg-slate-400" />
+          <span class="size-2 rounded-full bg-cyan-400" />
+        </span>
+        <span class="self-start rounded-[3px] bg-slate-900 px-1 text-[8px] font-bold leading-3 text-white">PS4</span>
+      </div>
+      <svg viewBox="0 0 32 12" class="h-3 w-8 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 6h28M24 1.5 29 6l-5 4.5" />
+      </svg>
+      <div class="flex size-16 flex-col justify-between rounded-md border border-slate-200 bg-white p-2 shadow-sm">
+        <span class="h-1.5 w-8 rounded-full bg-slate-300" />
+        <span class="flex flex-wrap gap-1">
+          <span
+            v-for="index in poppedTrophies"
+            :key="index"
+            class="size-2 rounded-full transition-colors duration-300 motion-reduce:transition-none"
+            :class="index === poppedTrophies.length - 1 ? 'bg-slate-200 group-hover:bg-cyan-400' : 'bg-slate-200 group-hover:bg-slate-400'"
+            :style="{ transitionDelay: `${index * 80}ms` }"
+          />
+        </span>
+        <span class="self-start rounded-[3px] bg-slate-900 px-1 text-[8px] font-bold leading-3 text-white">PS5</span>
       </div>
     </div>
 

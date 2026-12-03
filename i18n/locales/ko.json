@@ -1277,7 +1277,11 @@
       "description": "PSRay에 대한 버그 신고와 제안, 그리고 운영진의 답변입니다.",
       "detailTitle": "피드백 #{id}"
     },
-    "paged": "{title} ({page}페이지)"
+    "paged": "{title} ({page}페이지)",
+    "saveTransfer": {
+      "title": "세이브 이전 자동 획득: PS4 ⇄ PS5 트로피 자동 해제 게임 목록",
+      "description": "PS4판과 PS5판의 트로피 목록이 따로 있고, 다른 버전의 세이브를 불러오면 트로피가 자동으로 해제되는 게임 목록."
+    }
   },
   "games": {
     "title": "모든 게임",
@@ -2058,7 +2062,8 @@
       "local": "기기에 저장",
       "export": "이미지 저장",
       "statistics": "통계 추정",
-      "monthly": "매달 갱신"
+      "monthly": "매달 갱신",
+      "weekly": "매주 갱신"
     },
     "items": {
       "api": {
@@ -2072,6 +2077,10 @@
       "playCheck": {
         "name": "정상 플레이일까?",
         "description": "인기 게임에서 트로피를 얻은 순서와 간격을 대다수 플래티넘 획득자와 비교해 정상적인 플레이인지 추정합니다."
+      },
+      "saveTransfer": {
+        "name": "세이브 이전 자동 획득",
+        "description": "PS4와 PS5 사이에 세이브를 옮기면 다른 버전의 트로피가 자동으로 풀리는 게임."
       }
     }
   },
@@ -2243,7 +2252,91 @@
       "feedbackLink": "피드백을 보내 주세요",
       "progress": "{checked} / {total} 확인",
       "continue": "확인하고 계속"
-    }
+    },
+    "saveTransferLink": "이 게임의 세이브 이전 방법 보기"
+  },
+  "saveTransfer": {
+    "title": "세이브 이전 자동 획득",
+    "intro": "PS4판과 PS5판의 트로피 목록이 따로 있는 게임 중에는, 한쪽 세이브를 다른 쪽에서 불러오기만 해도 트로피가 자동으로 풀리는 게임이 있습니다. 한 버전을 끝내면 다른 버전은 몇 분이면 끝날 수도 있어요. 화살표는 세이브를 옮길 수 있는 방향입니다.",
+    "tier": {
+      "instant": {
+        "name": "즉시 플래티넘",
+        "hint": "세이브를 불러오면 플래티넘까지 모두 해제됩니다."
+      },
+      "partial": {
+        "name": "일부 해제",
+        "hint": "불러오면 트로피가 한꺼번에 여러 개 풀리고, 나머지는 직접 따야 합니다."
+      },
+      "retrigger": {
+        "name": "재달성 필요",
+        "hint": "세이브는 이어지지만 트로피는 자동으로 풀리지 않아, 옮긴 세이브로 다시 달성해야 합니다."
+      }
+    },
+    "direction": {
+      "to_ps5": "PS4 → PS5",
+      "to_ps4": "PS5 → PS4",
+      "both": "양방향"
+    },
+    "flags": {
+      "in_game_transfer": {
+        "name": "게임 내 이전",
+        "hint": "세이브 파일을 복사하는 대신 게임의 이전·가져오기 기능을 사용합니다."
+      },
+      "cloud_storage": {
+        "name": "클라우드 세이브",
+        "hint": "클라우드 저장소(PS Plus 또는 제작사 자체)로 옮깁니다."
+      },
+      "keep_pre_trophy_save": {
+        "name": "획득 전 세이브 보관",
+        "hint": "해당 지점을 다시 지나야 풀리므로, 트로피마다 직전 세이브를 남겨 두세요."
+      },
+      "dlc_not_carried": {
+        "name": "DLC 미포함",
+        "hint": "DLC 트로피나 진행은 이어지지 않습니다."
+      },
+      "publisher_account": {
+        "name": "제작사 계정",
+        "hint": "진행이 제작사 계정(EA, Ubisoft 등)으로 동기화되며, 두 버전 모두 같은 계정을 연동해야 합니다."
+      },
+      "account_progress": {
+        "name": "온라인 계정 진행",
+        "hint": "온라인 게임이라 진행이 서버에 있고, 트로피는 세이브가 아니라 계정을 따라갑니다."
+      },
+      "upgrade_required": {
+        "name": "업그레이드 필요",
+        "hint": "PS5 업그레이드(또는 해당 에디션)로만 가능하며, 따로 산 PS5판은 PS4 세이브를 못 읽을 수 있습니다."
+      }
+    },
+    "entry": {
+      "version": "{platform}판",
+      "regions": "+{count}개 지역판",
+      "lists": "{platform}판 트로피 목록 {count}개 (플레이 인원순)",
+      "listOwners": "{count}명 플레이",
+      "confirmed": {
+        "label": "관리자 확인",
+        "yes": "관리자가 확인한 항목입니다.",
+        "no": "아직 관리자가 확인하지 않았습니다. 플레이어가 정리한 목록이나 PSRay 기록을 바탕으로 한 정보입니다."
+      },
+      "more": "더 보기",
+      "less": "접기"
+    },
+    "filters": {
+      "search": "게임 검색",
+      "direction": "방향",
+      "allDirections": "전체",
+      "sortLabel": "정렬",
+      "sort": {
+        "popular": "인기순",
+        "name": "이름순",
+        "latest": "최신순"
+      },
+      "count": "게임 {count}개",
+      "clear": "필터 지우기",
+      "empty": "조건에 맞는 게임이 없습니다.",
+      "elsewhere": "다른 등급에 {count}개 있음 (전체 보기)"
+    },
+    "empty": "아직 목록이 비어 있습니다.",
+    "failed": "목록을 불러오지 못했습니다."
   },
   "tierlist": {
     "title": "티어표",

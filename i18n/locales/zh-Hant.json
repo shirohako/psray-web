@@ -1277,7 +1277,11 @@
       "description": "PSRay 的問題回報、功能建議，以及管理員的回覆。",
       "detailTitle": "回饋 #{id}"
     },
-    "paged": "{title}（第 {page} 頁）"
+    "paged": "{title}（第 {page} 頁）",
+    "saveTransfer": {
+      "title": "傳檔秒白：PS4 ⇄ PS5 繼承存檔自動解鎖獎盃遊戲一覽",
+      "description": "PS4 版和 PS5 版各有一套獎盃、讀取另一版存檔就會自動解鎖的遊戲。"
+    }
   },
   "games": {
     "title": "全部遊戲",
@@ -2058,7 +2062,8 @@
       "local": "儲存在本機",
       "export": "匯出圖片",
       "statistics": "統計推斷",
-      "monthly": "每月更新"
+      "monthly": "每月更新",
+      "weekly": "每週更新"
     },
     "items": {
       "api": {
@@ -2072,6 +2077,10 @@
       "playCheck": {
         "name": "是不是正常在玩",
         "description": "把玩家在熱門遊戲裡拿獎盃的順序和間隔，和大多數白金玩家比較，推斷是不是正常遊玩。"
+      },
+      "saveTransfer": {
+        "name": "傳檔秒白",
+        "description": "PS4 / PS5 之間傳存檔後，另一版獎盃會自動解鎖的遊戲。"
       }
     }
   },
@@ -2243,7 +2252,91 @@
       "feedbackLink": "向我們回饋",
       "progress": "已確認 {checked} / {total}",
       "continue": "確認並繼續"
-    }
+    },
+    "saveTransferLink": "查看這款遊戲怎麼傳檔"
+  },
+  "saveTransfer": {
+    "title": "傳檔秒白",
+    "intro": "有些遊戲的 PS4 版和 PS5 版各有一套獎盃，把一邊的存檔帶到另一邊讀取，獎盃就會自動解鎖——白完一版，另一版可能幾分鐘就能白金。箭頭表示存檔能往哪邊傳。",
+    "tier": {
+      "instant": {
+        "name": "秒白",
+        "hint": "讀檔後獎盃連白金一起自動跳出。"
+      },
+      "partial": {
+        "name": "部分跳盃",
+        "hint": "讀檔後跳出一大批獎盃，剩下的還要自己補。"
+      },
+      "retrigger": {
+        "name": "需重新觸發",
+        "hint": "存檔能繼承，但獎盃不會自動跳出，要用繼承的存檔重新觸發。"
+      }
+    },
+    "direction": {
+      "to_ps5": "PS4 → PS5",
+      "to_ps4": "PS5 → PS4",
+      "both": "雙向"
+    },
+    "flags": {
+      "in_game_transfer": {
+        "name": "遊戲內傳檔",
+        "hint": "要用遊戲裡的傳檔 / 匯入功能，而不是直接複製存檔。"
+      },
+      "cloud_storage": {
+        "name": "雲端存檔",
+        "hint": "存檔透過雲端儲存轉移（PS Plus 或廠商自己的雲端存檔）。"
+      },
+      "keep_pre_trophy_save": {
+        "name": "保留跳盃前存檔",
+        "hint": "獎盃要在對應節點重新觸發，最好保留每個獎盃之前的存檔。"
+      },
+      "dlc_not_carried": {
+        "name": "DLC 不繼承",
+        "hint": "DLC 的獎盃或進度不會繼承。"
+      },
+      "publisher_account": {
+        "name": "廠商帳號",
+        "hint": "進度經由廠商帳號（EA、Ubisoft 等）同步，兩個版本都要綁定同一個帳號。"
+      },
+      "account_progress": {
+        "name": "線上帳號進度",
+        "hint": "線上遊戲，進度存在伺服器上，獎盃跟著帳號走，不是讀存檔。"
+      },
+      "upgrade_required": {
+        "name": "需升級版",
+        "hint": "要透過 PS5 升級（或對應版本）才行，單獨購買的 PS5 版可能讀不了 PS4 存檔。"
+      }
+    },
+    "entry": {
+      "version": "{platform} 版",
+      "regions": "+{count} 個地區版",
+      "lists": "{platform} 版的 {count} 個獎盃組（人數多的在前）",
+      "listOwners": "{count} 人玩過",
+      "confirmed": {
+        "label": "管理員確認",
+        "yes": "管理員已核對過這一條。",
+        "no": "管理員還沒核對這一條：資訊來自玩家整理的清單或站內資料。"
+      },
+      "more": "展開",
+      "less": "收起"
+    },
+    "filters": {
+      "search": "搜尋遊戲",
+      "direction": "方向",
+      "allDirections": "全部",
+      "sortLabel": "排序",
+      "sort": {
+        "popular": "人氣",
+        "name": "名稱",
+        "latest": "最新收錄"
+      },
+      "count": "{count} 款遊戲",
+      "clear": "清除篩選",
+      "empty": "沒有符合條件的遊戲。",
+      "elsewhere": "其他檔位裡有 {count} 個結果，查看全部"
+    },
+    "empty": "列表暫時是空的。",
+    "failed": "列表載入失敗。"
   },
   "tierlist": {
     "title": "Tier 榜單",
