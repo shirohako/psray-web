@@ -26,7 +26,7 @@ const apiLines: { depth: number, key?: string, bar?: number, tone?: string, text
 // the usual spacing, ending in the platinum.
 const timelineDots: { at: number, tone: string }[] = [
   ...[4, 13, 22, 31, 40, 49].map(at => ({ at, tone: 'bg-slate-300' })),
-  ...[58, 60.5, 63].map(at => ({ at, tone: 'bg-rose-400' })),
+  ...[58, 60.5, 63].map(at => ({ at, tone: 'bg-rose-300' })),
   ...[74, 84].map(at => ({ at, tone: 'bg-slate-300' })),
   { at: 95, tone: 'bg-cyan-400' },
 ]

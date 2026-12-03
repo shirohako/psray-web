@@ -78,8 +78,8 @@ const coverWidth = (platform: string[], square: string, wide: string) => (platfo
 const hiddenEvidence = computed(() => Math.max(0, (scored.value?.evidence_total ?? 0) - (scored.value?.evidence?.length ?? 0)))
 const flaggedCount = computed(() => props.result.timeline.filter(row => row.flag_weight != null).length)
 
-const FLAG_ROW = { none: '', weak: 'bg-amber-50/60', strong: 'bg-rose-50/70' } as const
-const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-rose-500' } as const
+const FLAG_ROW = { none: '', weak: 'bg-amber-50/60', strong: 'bg-rose-50/50' } as const
+const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-rose-400' } as const
 </script>
 
 <template>
@@ -371,13 +371,14 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
       </summary>
       <ol class="max-h-[32rem] overflow-y-auto border-t border-slate-100">
         <li
-          v-for="(row, index) in result.timeline"
+          v-for="row in result.timeline"
           :key="row.id"
           class="relative flex items-center gap-3 py-1.5 pr-4 pl-5 text-xs sm:pr-5"
           :class="FLAG_ROW[flagLevel(row.flag_weight)]"
         >
           <span class="absolute inset-y-0 left-0 w-1" :class="FLAG_BAR[flagLevel(row.flag_weight)]" />
-          <span class="w-6 shrink-0 text-right tabular-nums text-slate-400">{{ index + 1 }}</span>
+          <!-- The trophy's number in the set, as on the trophy page (PSN's 0-based id + 1). -->
+          <span class="w-8 shrink-0 text-right font-semibold tabular-nums text-slate-400">#{{ row.psn_trophy_id + 1 }}</span>
           <img :src="row.icon_url" :alt="row.name" class="size-7 shrink-0 rounded bg-slate-100 object-cover" loading="lazy">
           <div class="min-w-0 flex-1">
             <p class="flex items-center gap-1 truncate font-medium text-slate-800">

@@ -33,11 +33,11 @@ const keypath = computed(() => (props.evidence.kind === 'order' && props.evidenc
         {{ $t(`playCheck.dimensions.${evidence.dimension}.name`) }}
       </span>
       <Tooltip v-if="evidence.hard" :content="$t('playCheck.result.impossibleHint')">
-        <span class="inline-flex h-5 items-center rounded bg-rose-50 px-1.5 font-semibold text-rose-700 ring-1 ring-rose-200 ring-inset">
+        <span class="inline-flex h-5 items-center rounded bg-rose-50 px-1.5 font-semibold text-rose-500 ring-1 ring-rose-200/70 ring-inset">
           {{ $t('playCheck.result.impossible') }}
         </span>
       </Tooltip>
-      <span class="ml-auto font-semibold tabular-nums" :class="evidence.weight >= 3 ? 'text-rose-600' : 'text-amber-600'">
+      <span class="ml-auto font-semibold tabular-nums" :class="evidence.weight >= 3 ? 'text-rose-500' : 'text-amber-600'">
         −{{ formatPoints(evidence.weight) }}
       </span>
     </div>

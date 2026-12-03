@@ -125,9 +125,16 @@ function failure(error: unknown): Failure {
   return { kind: 'other', text: errorText(error) ?? t('playCheck.failed') }
 }
 
+/**
+ * One page of the games list: page `page` of `pages`, in the viewer's
+ * `language` at the time. `first` is the list number of its first game, so
+ * numbering runs on across pages (page 2 starts at 21).
+ */
+type GameList = PlayCheckGames & { total: number; page: number; pages: number; first: number; language: string }
+
 // One loader per view; `generation` drops a response that a newer request has
 // already replaced (typing a new ID while the old one is still loading).
-const games = shallowRef<PlayCheckGames | null>(null)
+const games = shallowRef<GameList | null>(null)
 const result = shallowRef<PlayCheckResult | null>(null)
 const failed = shallowRef<Failure | null>(null)
 const loading = ref(false)
@@ -156,9 +163,26 @@ async function load<T>(request: () => Promise<T>, apply: (value: T) => void) {
   }
 }
 
-function loadGames() {
+/** The page of the games list last asked for; a retry or a language change reloads it. */
+let gamesPage = 1
+
+function loadGames(page = 1) {
   const psnid = query.value.psnid
-  return load(() => playCheck.games(psnid), (value) => { games.value = value })
+  const language = acceptLanguage.value
+  gamesPage = page
+  return load(() => playCheck.games(psnid, page), ({ data, meta }) => {
+    // Past the last page (games dropped out since the pager was drawn): go to the first.
+    if (data.games.length === 0 && page > 1) return void loadGames(1)
+    const first = (page - 1) * (meta?.per_page ?? data.games.length) + 1
+    games.value = { ...data, total: meta?.total ?? data.games.length, page, pages: Math.max(1, meta?.total_pages ?? 1), first, language }
+  })
+}
+
+// Paging keeps the current page on screen (dimmed) until the next one arrives,
+// and brings the top of the list into view.
+function changePage(page: number) {
+  void loadGames(page)
+  scrollToResults('auto')
 }
 
 function loadResult() {
@@ -179,8 +203,16 @@ function refresh() {
     return
   }
   if (set) return loadResult()
-  if (games.value?.user.psnid.toLowerCase() !== psnid.toLowerCase()) games.value = null
-  return loadGames()
+  const list = games.value
+  if (list?.user.psnid.toLowerCase() !== psnid.toLowerCase()) {
+    games.value = null
+    return loadGames(1)
+  }
+  // Back from one of the games: keep the page as it was (and where the reader
+  // was on it). Checking the player again from the form starts at page 1.
+  if (list?.language === acceptLanguage.value && !failed.value && !loading.value) return
+  // A retry or a new language: the same page again.
+  return loadGames(gamesPage)
 }
 
 onMounted(() => {
@@ -305,15 +337,19 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
           <UserAvatar :psnid="games.user.psnid" :src="games.user.avatar_url" class="size-8 shrink-0" />
           <div class="min-w-0 flex-1">
             <AppLink :to="`/p/${games.user.psnid}`" class="truncate text-sm font-semibold text-slate-900 hover:underline">{{ games.user.psnid }}</AppLink>
-            <p class="text-xs text-slate-500">{{ $t('playCheck.games.heading', { count: games.games.length }) }}</p>
+            <p class="text-xs text-slate-500">{{ $t('playCheck.games.heading', { count: games.total }) }}</p>
           </div>
+          <!-- Names the column of totals below: centred over the boxes, which end where the row's chevron begins. -->
+          <span v-if="games.games.length" class="mr-7 min-w-18 self-end whitespace-nowrap text-center text-[11px] text-slate-400" aria-hidden="true">{{ $t('playCheck.result.total') }}</span>
         </header>
         <p v-if="games.games.length === 0" class="px-4 py-8 text-center text-sm leading-6 text-slate-500">
           {{ $t('playCheck.games.empty', { count: platinumGoal }) }}
         </p>
-        <ul v-else class="divide-y divide-slate-100">
-          <li v-for="game in games.games" :key="game.trophy_set.id">
+        <ul v-else class="divide-y divide-slate-100 transition-opacity" :class="{ 'opacity-50': loading }">
+          <li v-for="(game, index) in games.games" :key="game.trophy_set.id">
             <AppLink :to="gameLink(game.trophy_set.id)" class="group flex items-center gap-3 px-4 py-2.5 transition hover:bg-slate-50">
+              <!-- The game's place in the list, like the trophy numbers in a result's timeline. -->
+              <span class="w-8 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-400">#{{ games.first + index }}</span>
               <div class="relative flex h-11 w-20 shrink-0 items-center justify-center">
                 <TrophySetImage :src="game.trophy_set.icon_url" :alt="game.trophy_set.name" :platform="game.trophy_set.platform" />
               </div>
@@ -330,10 +366,14 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
                   <LocalTime :value="game.last_earned_at" format="day" class="text-slate-400" />
                 </div>
               </div>
+              <ToolsPlayCheckGameScore v-if="game.score != null && game.verdict" :score="game.score" :verdict="game.verdict" />
               <LucideIcon :icon="ChevronRight" class="size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
             </AppLink>
           </li>
         </ul>
+        <div v-if="games.games.length" class="border-t border-slate-100 px-4 py-3">
+          <Pagination :page="games.page" :total-pages="games.pages" :siblings="2" @update:page="changePage" />
+        </div>
       </section>
       <div v-else class="h-48 animate-pulse rounded-lg border border-slate-200 bg-white" />
     </div>

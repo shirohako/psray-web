@@ -141,20 +141,33 @@ export interface PlayCheckGame {
   /** Below 100 when DLC trophies are missing; the platinum is always there. */
   progress: number
   last_earned_at: string | null
+  /**
+   * Total deduction and verdict, the same as opening the game gives. `null`
+   * only if the player has no timestamped trophies there.
+   */
+  score: number | null
+  verdict: PlayCheckVerdict | null
 }
 
-/** The player's platinum games that can be checked, most recently played first. */
+/** One page of the player's platinum games that can be checked, most recently played first. */
 export interface PlayCheckGames {
   user: { psnid: string; avatar_url: string | null }
   games: PlayCheckGame[]
 }
 
+export interface PlayCheckGamesMeta {
+  page: number
+  per_page: number
+  total: number
+  total_pages: number
+}
+
 export function usePlayCheck() {
-  const { get } = useApi()
+  const { get, raw } = useApi()
 
   return {
-    games: (psnid: string) =>
-      get<PlayCheckGames>(`/play-check/${encodeURIComponent(psnid)}/games`),
+    games: (psnid: string, page = 1) =>
+      raw.get<PlayCheckGames, PlayCheckGamesMeta>(`/play-check/${encodeURIComponent(psnid)}/games`, { query: { page } }),
     check: (psnid: string, trophySetId: number) =>
       get<PlayCheckResult>(`/play-check/${encodeURIComponent(psnid)}/${trophySetId}`),
   }

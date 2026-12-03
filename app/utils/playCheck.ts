@@ -1,4 +1,4 @@
-import { ArrowDownUp, CircleCheck, CircleHelp, ListOrdered, Timer, TriangleAlert, type IconNode } from 'lucide'
+import { ArrowDownUp, CircleCheck, CircleHelp, ListOrdered, Sparkles, Timer, type IconNode } from 'lucide'
 import type { LocationQuery } from 'vue-router'
 import type { PlayCheckDimension, PlayCheckVerdict } from '~/services/playCheck'
 
@@ -70,12 +70,14 @@ export const PLAY_CHECK_VERDICT_LOOKS: Record<PlayCheckVerdict, { icon: IconNode
     meter: 'bg-amber-500',
     track: 'bg-amber-200',
   },
+  // A light red and a sparkle, not a warning: the highest level reads as
+  // "stands out", a statistical estimate rather than an accusation.
   abnormal: {
-    icon: TriangleAlert,
-    badge: 'bg-rose-50 text-rose-700 ring-rose-200',
-    text: 'text-rose-600',
-    heading: 'text-rose-700',
-    meter: 'bg-rose-500',
+    icon: Sparkles,
+    badge: 'bg-rose-50 text-rose-500 ring-rose-200/70',
+    text: 'text-rose-500',
+    heading: 'text-rose-500',
+    meter: 'bg-rose-400',
     track: 'bg-rose-200',
   },
 }

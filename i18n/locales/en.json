@@ -2128,7 +2128,7 @@
         "description": "A few things differ from most players, but not enough to mean anything. Speedruns and repeat playthroughs often look like this."
       },
       "abnormal": {
-        "label": "Clearly abnormal",
+        "label": "Stands out",
         "description": "Several trophies came in an order or at intervals that are very rare. This is a statistical estimate, not a ruling on cheating."
       }
     },
@@ -2142,7 +2142,7 @@
       "atMost": "Total ≤ {score}",
       "above": "Total > {score}",
       "evidence": "and strong evidence on 3+ trophies",
-      "notAbnormal": "The total is above {score}, but fewer than 3 trophies have strong evidence, so it isn't marked clearly abnormal."
+      "notAbnormal": "The total is above {score}, but fewer than 3 trophies have strong evidence, so it isn't marked as standing out."
     },
     "result": {
       "percentile": {
@@ -2204,7 +2204,8 @@
     },
     "games": {
       "heading": "Games to check: {count}",
-      "empty": "No games to check. Covered are games the player has a platinum for on PSRay, with at least {count} platinum holders, that can't carry over saves; hidden games and games with missing timestamps are left out."
+      "empty": "No games to check. Covered are games the player has a platinum for on PSRay, with at least {count} platinum holders, that can't carry over saves; hidden games and games with missing timestamps are left out.",
+      "verdict": { "normal": "Normal", "unusual": "Unusual", "abnormal": "Stands out" }
     },
     "private": "This player's profile is private, so it can't be checked.",
     "noGames": "PSRay has no public game records for {psnid} yet. Sync the profile once, then check again.",
