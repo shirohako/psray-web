@@ -62,6 +62,23 @@ function acceptNotice() {
   onSubmit()
 }
 
+// "How it works" (`ToolsPlayCheckHow`) starts open on the bare tool, closed on
+// a link that already names a player (a shared result). A check closes it and,
+// once the answer has rendered, scrolls the page down to it: `revealPending`
+// asks the load the check starts to call `revealResults` when it ends.
+const howOpen = ref(!query.value.psnid)
+let howSettlesAt = 0
+let revealPending = false
+
+async function revealResults() {
+  // Scroll only once the fold has finished closing, so the target has stopped moving.
+  const wait = howSettlesAt - Date.now()
+  if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
+  await nextTick()
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.getElementById('play-check-results')?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
+}
+
 function onSubmit() {
   const psnid = input.value.trim()
   if (!isPsnid(psnid)) return
@@ -69,6 +86,11 @@ function onSubmit() {
     noticeOpen.value = true
     return
   }
+  if (howOpen.value) {
+    howOpen.value = false
+    howSettlesAt = Date.now() + PLAY_CHECK_HOW_FOLD_MS
+  }
+  revealPending = true
   if (psnid === query.value.psnid && !query.value.set) {
     void loadGames()
     return
@@ -112,7 +134,13 @@ async function load<T>(request: () => Promise<T>, apply: (value: T) => void) {
     if (current === generation) failed.value = failure(error)
   }
   finally {
-    if (current === generation) loading.value = false
+    if (current === generation) {
+      loading.value = false
+      if (revealPending) {
+        revealPending = false
+        void revealResults()
+      }
+    }
   }
 }
 
@@ -196,12 +224,13 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
         </button>
       </form>
 
-      <!-- How the check works: open by default, right under the input. -->
-      <ToolsPlayCheckHow />
+      <!-- How the check works, right under the input: open on the bare tool; a check closes it. -->
+      <ToolsPlayCheckHow v-model:open="howOpen" />
       <ToolsPlayCheckNotice v-model:open="noticeOpen" @accept="acceptNotice" />
     </section>
 
-    <template v-if="query.psnid">
+    <!-- Where a check scrolls to; scroll-mt clears the fixed top bar. -->
+    <div v-if="query.psnid" id="play-check-results" class="scroll-mt-20 space-y-4">
       <!-- The player can't be shown at all: same wording as their profile. -->
       <ProfileUnavailable
         v-if="failed?.kind === 'missing' || failed?.kind === 'banned'"
@@ -281,6 +310,6 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
         </ul>
       </section>
       <div v-else class="h-48 animate-pulse rounded-lg border border-slate-200 bg-white" />
-    </template>
+    </div>
   </div>
 </template>

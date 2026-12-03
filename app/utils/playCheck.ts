@@ -18,6 +18,13 @@ export const PLAY_CHECK_MIN_PLATINUM = 2000
 export const PLAY_CHECK_NOTICE_KEY = 'psray:play-check-notice'
 export const PLAY_CHECK_NOTICE_VERSION = '1'
 
+/**
+ * How long the "How it works" fold takes to open or close: `duration-300` in
+ * `ToolsPlayCheckHow`. The page waits this long after closing it before
+ * scrolling to a check's answer, so it scrolls to where the answer settles.
+ */
+export const PLAY_CHECK_HOW_FOLD_MS = 300
+
 /** The three kinds of evidence, in display order. */
 export const PLAY_CHECK_DIMENSIONS: readonly PlayCheckDimension[] = ['position', 'order', 'time']
 
