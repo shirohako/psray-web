@@ -42,8 +42,8 @@ const summary = computed(() => t('series.viewer.done', { done: props.series.prog
       <div class="min-w-0 flex-1">
         <SeriesStageTrack :stages="track" size="sm" :label="summary" />
       </div>
-      <span class="w-10 shrink-0 text-right text-xs font-semibold text-slate-700 tabular-nums">{{ series.progress.done }}/{{ series.progress.total }}</span>
-      <SeriesStatusBadge :status="series.progress.status" size="sm" class="w-[4.75rem] justify-center" />
+      <span class="w-12 shrink-0 whitespace-nowrap text-right text-xs font-semibold text-slate-700 tabular-nums">{{ series.progress.done }}/{{ series.progress.total }}</span>
+      <SeriesStatusBadge :status="series.progress.status" size="sm" uniform />
       <LucideIcon :icon="ChevronRight" class="hidden size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500 sm:block" />
     </div>
   </a>

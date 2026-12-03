@@ -2,8 +2,15 @@
 import { Check } from 'lucide'
 import type { SeriesStatus } from '~/services/series'
 
-/** A player's overall standing in a series: fully cleared, partly cleared, in progress or not started. */
-defineProps<{ status: SeriesStatus; size?: 'sm' | 'md' }>()
+/**
+ * A player's overall standing in a series: fully cleared, partly cleared, in progress or not started.
+ *
+ * `uniform` gives every badge the width of the widest of the played statuses
+ * in the current language (the labels are stacked, hidden, in one grid cell),
+ * so a column of badges in a list lines up whatever the language; the label
+ * never wraps.
+ */
+defineProps<{ status: SeriesStatus; size?: 'sm' | 'md'; uniform?: boolean }>()
 
 const TONE: Record<SeriesStatus, string> = {
   complete: 'bg-cyan-50 text-cyan-700 ring-cyan-200',
@@ -11,14 +18,25 @@ const TONE: Record<SeriesStatus, string> = {
   started: 'bg-slate-100 text-slate-600 ring-slate-200',
   none: 'bg-white text-slate-400 ring-slate-200',
 }
+
+/** What a list of played series can show; `none` only appears on a series page. */
+const SIZED_BY: readonly SeriesStatus[] = ['complete', 'partial', 'started']
 </script>
 
 <template>
   <span
-    class="inline-flex shrink-0 items-center gap-1 rounded-full font-semibold ring-1 ring-inset"
+    class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full font-semibold ring-1 ring-inset"
     :class="[TONE[status], size === 'sm' ? 'h-5 px-2 text-[11px]' : 'h-6 px-2.5 text-xs']"
   >
-    <LucideIcon v-if="status === 'complete'" :icon="Check" class="size-3" stroke-width="3" />
-    {{ $t(`series.status.${status}`) }}
+    <span class="grid">
+      <template v-if="uniform">
+        <span v-for="key in SIZED_BY" :key="key" class="invisible col-start-1 row-start-1 inline-flex items-center gap-1" aria-hidden="true">
+          <LucideIcon v-if="key === 'complete'" :icon="Check" class="size-3" stroke-width="3" />{{ $t(`series.status.${key}`) }}
+        </span>
+      </template>
+      <span class="col-start-1 row-start-1 inline-flex items-center justify-center gap-1">
+        <LucideIcon v-if="status === 'complete'" :icon="Check" class="size-3" stroke-width="3" />{{ $t(`series.status.${status}`) }}
+      </span>
+    </span>
   </span>
 </template>
