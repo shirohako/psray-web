@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ChevronRight, Loader, RefreshCw, ScanSearch, Search } from 'lucide'
+import { ArrowLeft, ChevronRight, CircleHelp, Loader, RefreshCw, ScanSearch, Search } from 'lucide'
 import { usePlayCheck, type PlayCheckGames, type PlayCheckResult } from '~/services/playCheck'
 import { ApiError } from '~/utils/ApiError'
 
@@ -128,9 +128,10 @@ function failure(error: unknown): Failure {
 /**
  * One page of the games list: page `page` of `pages`, in the viewer's
  * `language` at the time. `first` is the list number of its first game, so
- * numbering runs on across pages (page 2 starts at 21).
+ * numbering runs on across pages (page 2 starts at 21). `supported` is how
+ * many games the tool can check site-wide (null if the API didn't say).
  */
-type GameList = PlayCheckGames & { total: number; page: number; pages: number; first: number; language: string }
+type GameList = PlayCheckGames & { total: number; page: number; pages: number; first: number; supported: number | null; language: string }
 
 // One loader per view; `generation` drops a response that a newer request has
 // already replaced (typing a new ID while the old one is still loading).
@@ -174,7 +175,7 @@ function loadGames(page = 1) {
     // Past the last page (games dropped out since the pager was drawn): go to the first.
     if (data.games.length === 0 && page > 1) return void loadGames(1)
     const first = (page - 1) * (meta?.per_page ?? data.games.length) + 1
-    games.value = { ...data, total: meta?.total ?? data.games.length, page, pages: Math.max(1, meta?.total_pages ?? 1), first, language }
+    games.value = { ...data, total: meta?.total ?? data.games.length, page, pages: Math.max(1, meta?.total_pages ?? 1), first, supported: meta?.supported_total ?? null, language }
   })
 }
 
@@ -234,6 +235,18 @@ onMounted(() => {
 })
 
 const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
+
+/**
+ * The hint by the list's total: how many games the tool covers site-wide, then
+ * which of them count for this player (and, for screen readers, all as one line).
+ */
+const supportedText = computed(() => games.value?.supported == null ? '' : t('playCheck.games.criteria.supported', { count: fmt(games.value.supported) }))
+const criteria = computed(() => [
+  t('playCheck.games.criteria.platinum', { count: platinumGoal.value }),
+  t('playCheck.games.criteria.owned'),
+  t('playCheck.games.criteria.excluded'),
+])
+const criteriaLabel = computed(() => [supportedText.value, t('playCheck.games.criteria.intro'), ...criteria.value].filter(Boolean).join(' '))
 </script>
 
 <template>
@@ -337,10 +350,29 @@ const platinumGoal = computed(() => fmt(PLAY_CHECK_MIN_PLATINUM))
           <UserAvatar :psnid="games.user.psnid" :src="games.user.avatar_url" class="size-8 shrink-0" />
           <div class="min-w-0 flex-1">
             <AppLink :to="`/p/${games.user.psnid}`" class="truncate text-sm font-semibold text-slate-900 hover:underline">{{ games.user.psnid }}</AppLink>
-            <p class="text-xs text-slate-500">{{ $t('playCheck.games.heading', { count: games.total }) }}</p>
+            <p class="flex items-center gap-1 text-xs text-slate-500">
+              {{ $t('playCheck.games.heading', { count: games.total }) }}
+              <Tooltip placement="bottom">
+                <button
+                  type="button"
+                  class="inline-flex size-4 items-center justify-center rounded-full text-slate-400 transition hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                  :aria-label="criteriaLabel"
+                  @click="($event.currentTarget as HTMLButtonElement).focus()"
+                >
+                  <LucideIcon :icon="CircleHelp" class="size-3.5" />
+                </button>
+                <template #content>
+                  <span v-if="supportedText" class="mb-1.5 block border-b border-white/15 pb-1.5 leading-5">{{ supportedText }}</span>
+                  <span class="block leading-5">{{ $t('playCheck.games.criteria.intro') }}</span>
+                  <span v-for="line in criteria" :key="line" class="mt-0.5 flex gap-1.5 leading-5 font-normal text-white/80">
+                    <span aria-hidden="true">·</span><span>{{ line }}</span>
+                  </span>
+                </template>
+              </Tooltip>
+            </p>
           </div>
-          <!-- Names the column of totals below: centred over the boxes, which end where the row's chevron begins. -->
-          <span v-if="games.games.length" class="mr-7 min-w-18 self-end whitespace-nowrap text-center text-[11px] text-slate-400" aria-hidden="true">{{ $t('playCheck.result.total') }}</span>
+          <!-- Heads the column of totals below (each box names itself "total" to screen readers): centred over the boxes, which end where the row's chevron begins. -->
+          <span v-if="games.games.length" class="mr-7 min-w-18 self-end whitespace-nowrap text-center text-[11px] text-slate-400" aria-hidden="true">{{ $t('playCheck.games.lowerIsBetter') }}</span>
         </header>
         <p v-if="games.games.length === 0" class="px-4 py-8 text-center text-sm leading-6 text-slate-500">
           {{ $t('playCheck.games.empty', { count: platinumGoal }) }}

@@ -2205,6 +2205,14 @@
     "games": {
       "heading": "Games to check: {count}",
       "empty": "No games to check. Covered are games the player has a platinum for on PSRay, with at least {count} platinum holders, that can't carry over saves; hidden games and games with missing timestamps are left out.",
+      "lowerIsBetter": "Lower is better",
+      "criteria": {
+        "supported": "PSRay can check {count} games so far.",
+        "intro": "This player's count includes only games that meet all of these:",
+        "platinum": "At least {count} players on PSRay have platinumed it",
+        "owned": "This player has its platinum on PSRay",
+        "excluded": "Games that can carry over saves, hidden games and records with missing timestamps are left out"
+      },
       "verdict": { "normal": "Normal", "unusual": "Unusual", "abnormal": "Stands out" }
     },
     "private": "This player's profile is private, so it can't be checked.",

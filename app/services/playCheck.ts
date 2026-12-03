@@ -158,8 +158,11 @@ export interface PlayCheckGames {
 export interface PlayCheckGamesMeta {
   page: number
   per_page: number
+  /** This player's games that can be checked. */
   total: number
   total_pages: number
+  /** Trophy sets the tool can check site-wide (a ready model). */
+  supported_total: number
 }
 
 export function usePlayCheck() {

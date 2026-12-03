@@ -88,7 +88,9 @@ const platinumGoal = fmt(PLAY_CHECK_MIN_PLATINUM)
                 <!-- The verdict ladder: badge, then the bar it has to clear. Two columns from
                      sm up; on a phone each badge sits over its bar. -->
                 <dl class="mt-3 space-y-3 rounded-lg border border-slate-200 p-3 sm:grid sm:grid-cols-[max-content_1fr] sm:items-center sm:gap-x-3 sm:gap-y-2.5 sm:space-y-0">
-                  <div v-for="verdict in PLAY_CHECK_VERDICT_ORDER" :key="verdict" class="space-y-1 sm:contents">
+                  <!-- sm:space-y-0: in the grid the badge is a cell, and space-y's bottom margin on it
+                       would lift it off the centre line of its row by half the gap. -->
+                  <div v-for="verdict in PLAY_CHECK_VERDICT_ORDER" :key="verdict" class="space-y-1 sm:space-y-0 sm:contents">
                     <dt
                       class="inline-flex items-center gap-1 justify-self-start rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                       :class="PLAY_CHECK_VERDICT_LOOKS[verdict].badge"
