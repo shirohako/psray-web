@@ -36,10 +36,13 @@ export interface AdminOverview {
 }
 
 export interface AdminPsnHealth {
+  /** True when at least one bridge can serve (requests are routed to it). */
   ok: boolean
   /** Why not, when `ok` is false. */
   reason: string | null
-  accounts: { label: string; state: string | null; problem: string | null }[]
+  accounts: { label: string; bridge: string | null; state: string | null; problem: string | null }[]
+  /** Enabled bridges as of the last scheduled check; `reachable` null = never checked. */
+  bridges: { id: number; name: string; reachable: boolean | null; ready: boolean | null; version: string | null }[]
 }
 
 export interface AdminSyncBacklog {
@@ -915,6 +918,9 @@ export type AdminPsnAccountState = 'unconfigured' | 'authenticating' | 'ready' |
 export interface AdminPsnAccount {
   id: number
   label: string
+  /** The bridge that uses it; its npsso goes there only. Chosen when adding it or replacing the npsso. */
+  psn_bridge_id: number
+  bridge_name: string | null
   is_enabled: boolean
   npsso_set: boolean
   npsso_fingerprint: string | null
@@ -963,6 +969,8 @@ export interface AdminPsnErrorAttempt {
 /** A bridge request that was not a clean 200 (GET /admin/psn/errors). */
 export interface AdminPsnError {
   id: number
+  psn_bridge_id: number
+  bridge_name: string | null
   occurred_at: string
   kind: AdminPsnErrorKind
   route: string
@@ -1002,11 +1010,13 @@ export interface AdminPsnBridge {
   /** Why not, when unreachable. */
   error?: string | null
   version?: string | null
+  /** `bearer` on a bridge elsewhere (token required), `none` on this machine's. */
+  auth?: 'bearer' | 'none' | null
   started_at?: string | null
   uptime_seconds?: number | null
   ready?: boolean
   upstream_healthy?: boolean
-  config?: { loaded: boolean; loaded_at: string | null; last_error: string | null; in_sync: boolean }
+  config?: { source?: 'artisan' | 'push' | 'file' | string | null; loaded: boolean; loaded_at: string | null; last_error: string | null; in_sync: boolean }
   waiting?: Record<string, number>
   breakers?: Record<string, { state: string; consecutiveFailures: number; openUntil: string | null; openedAt: string | null }>
   /** Cumulative since the bridge started. */
@@ -1014,10 +1024,52 @@ export interface AdminPsnBridge {
   timings?: Record<string, { count: number; totalMs: number; maxMs: number; avgMs: number }>
 }
 
+/** One bridge instance: this machine's (`is_local`) or one deployed elsewhere. */
+export interface AdminPsnBridgeNode {
+  id: number
+  name: string
+  /** https origin of a bridge elsewhere; null for this machine's (its address comes from the env). */
+  url: string | null
+  is_local: boolean
+  is_enabled: boolean
+  /** The token itself is shown once, when added or regenerated. */
+  token_fingerprint: string | null
+  account_count: number
+  /** Just failed as a whole; requests go to the other bridges first until it recovers. */
+  marked_down: boolean
+  /** The last scheduled check (every minute). `reachable` null = never checked. */
+  snapshot: {
+    version: string | null
+    reachable: boolean | null
+    ready: boolean | null
+    upstream_healthy: boolean | null
+    last_error: string | null
+    checked_at: string | null
+  }
+  /** Live state; null when not asked (right after adding). */
+  status: AdminPsnBridge | null
+  created_at: string | null
+}
+
 export interface AdminPsnOverview {
+  bridges: AdminPsnBridgeNode[]
+  /** This machine's bridge, as before there were several. */
   bridge: AdminPsnBridge
   accounts: AdminPsnAccount[]
   npsso_lifetime_days: number
+}
+
+/** Answer to adding a bridge or regenerating its token; `token` appears only here. */
+export interface AdminPsnBridgeSaved {
+  bridge: AdminPsnBridgeNode
+  token?: string
+}
+
+/** POST /admin/psn/reload */
+export interface AdminPsnReload {
+  bridge_reloaded: boolean
+  ready: boolean
+  bridges: Record<string, { reloaded: boolean; ready: boolean }>
 }
 
 /** Answer to adding / changing / verifying an account. */

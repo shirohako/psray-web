@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Search, X } from 'lucide'
-import type { AdminPsnError, AdminPsnErrorChart, AdminPsnErrorKind, AdminPsnErrorListMeta } from '~/types/admin'
+import type { AdminPsnBridgeNode, AdminPsnError, AdminPsnErrorChart, AdminPsnErrorKind, AdminPsnErrorListMeta } from '~/types/admin'
 
 /**
  * "PSN 错误记录" on the admin PSN page: every bridge request that was not a clean
@@ -11,8 +11,17 @@ import type { AdminPsnError, AdminPsnErrorChart, AdminPsnErrorKind, AdminPsnErro
  * narrows the list to that bucket. While anything reloads the chart and list keep
  * their last render, dimmed. `refreshKey` changing (the page's refresh button)
  * loads both again.
+ *
+ * With more than one bridge: inside a bridge's tab (`bridgeId`) the chart and list
+ * show only that bridge; on "全部" the list has a bridge column and a bridge filter.
  */
-const props = defineProps<{ refreshKey: number }>()
+const props = defineProps<{
+  refreshKey: number
+  /** Only this bridge's records (a bridge's tab). */
+  bridgeId?: number | null
+  /** Every bridge, for the column and the filter on "全部"; one or none hides both. */
+  bridges?: AdminPsnBridgeNode[]
+}>()
 const api = useAdminApi()
 
 const range = ref<PsnErrorRange>('48h')
@@ -21,6 +30,14 @@ const search = ref('')
 const q = ref('')
 const bucket = ref<number | null>(null)
 const page = ref(1)
+/** The filter on "全部"; 0 = every bridge. */
+const filterBridge = ref(0)
+const multi = computed(() => (props.bridges?.length ?? 0) > 1)
+const scope = computed(() => props.bridgeId ?? (multi.value && filterBridge.value ? filterBridge.value : undefined))
+const bridgeOptions = computed(() => [
+  { value: 0, label: 'bridge：全部' },
+  ...(props.bridges ?? []).map((b) => ({ value: b.id, label: `bridge：${b.name}` })),
+])
 const PER_PAGE = 50
 
 const chart = ref<AdminPsnErrorChart | null>(null)
@@ -40,7 +57,7 @@ async function loadChart() {
   chartBusy.value = true
   chartError.value = null
   try {
-    const result = await api.get<AdminPsnErrorChart>('/psn/errors/chart', { range: range.value })
+    const result = await api.get<AdminPsnErrorChart>('/psn/errors/chart', { range: range.value, bridge_id: scope.value })
     if (ticket === chartRequest) chart.value = result
   } catch (e) {
     if (ticket === chartRequest) chartError.value = e
@@ -61,6 +78,7 @@ async function loadList() {
       range: range.value,
       kind: kind.value ?? undefined,
       q: q.value || undefined,
+      bridge_id: scope.value,
       // The bucket's end is the next one's start: stop a millisecond before it.
       from: selected?.from,
       to: selected ? new Date(Date.parse(selected.to) - 1).toISOString() : undefined,
@@ -88,6 +106,11 @@ watch(range, () => {
   reloadList()
 })
 watch([kind, q, bucket], reloadList)
+watch(scope, () => {
+  bucket.value = null
+  void loadChart()
+  reloadList()
+})
 watch(page, () => void loadList())
 watch(() => props.refreshKey, () => {
   void loadChart()
@@ -139,11 +162,22 @@ const bucketText = computed(() => {
             {{ option.label }}
           </button>
         </div>
+        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <SelectMenu
+          v-if="multi && bridgeId == null"
+          v-model="filterBridge"
+          :options="bridgeOptions"
+          size="sm"
+          class="w-40"
+          :highlight="filterBridge !== 0"
+          aria-label="按 bridge 筛选"
+        />
         <label class="relative w-full sm:w-72">
           <span class="sr-only">搜索接口、对象、请求号或说明</span>
           <LucideIcon :icon="Search" class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
           <input v-model="search" type="search" class="admin-input pl-8" placeholder="接口 / 对象 / 请求号 / 说明" maxlength="200">
         </label>
+        </div>
       </div>
 
       <!-- The legend, and the list's kind filter, with each kind's count for the range, bar and search. -->
@@ -167,7 +201,7 @@ const bucketText = computed(() => {
     </div>
 
     <AdminError :error="listError" class="mx-4 mb-3" />
-    <AdminPsnErrorTable :rows="rows" :busy="listBusy" class="border-t border-slate-100" />
+    <AdminPsnErrorTable :rows="rows" :busy="listBusy" :show-bridge="multi && bridgeId == null" class="border-t border-slate-100" />
 
     <div v-if="meta && meta.total" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
       <span>共 {{ meta.total.toLocaleString() }} 条，每页 {{ PER_PAGE }} 条</span>

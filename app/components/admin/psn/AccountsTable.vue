@@ -7,7 +7,12 @@ import type { AdminPsnAccount } from '~/types/admin'
  * state, the npsso fingerprint and when it is expected to run out, and the
  * actions. A row with something to fix is tinted and says what.
  */
-defineProps<{ accounts: AdminPsnAccount[]; busyId: number | null }>()
+const props = defineProps<{
+  accounts: AdminPsnAccount[]
+  busyId: number | null
+  /** Show which bridge uses each account ("全部"; a single bridge's tab doesn't need it). */
+  showBridge?: boolean
+}>()
 defineEmits<{
   replace: [account: AdminPsnAccount]
   verify: [account: AdminPsnAccount]
@@ -23,6 +28,7 @@ const TONES = {
 }
 /** npsso expected to run out within a week: time to replace it. */
 const SOON_DAYS = 7
+const columns = computed(() => (props.showBridge ? 7 : 6))
 </script>
 <template>
   <div class="overflow-x-auto">
@@ -30,6 +36,7 @@ const SOON_DAYS = 7
       <thead class="bg-slate-50 text-[11px] font-medium text-slate-400">
         <tr>
           <th class="px-4 py-2 font-medium">账号</th>
+          <th v-if="showBridge" class="px-2 py-2 font-medium">bridge</th>
           <th class="px-2 py-2 font-medium">状态</th>
           <th class="px-2 py-2 font-medium">npsso 指纹</th>
           <th class="px-2 py-2 font-medium">npsso 预计失效</th>
@@ -50,6 +57,7 @@ const SOON_DAYS = 7
                 <span v-if="account.duplicate_of" class="text-amber-600">（与 #{{ account.duplicate_of }} 是同一个 PSN 账号）</span>
               </div>
             </td>
+            <td v-if="showBridge" class="px-2 py-3 text-slate-700">{{ account.bridge_name ?? '—' }}</td>
             <td class="px-2 py-3">
               <span
                 class="inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ring-1 ring-inset"
@@ -109,7 +117,7 @@ const SOON_DAYS = 7
             </td>
           </tr>
           <tr v-if="account.problem || (account.last_error && account.state !== 'ready')" class="bg-red-50/60">
-            <td colspan="6" class="px-4 pb-3 pt-0">
+            <td :colspan="columns" class="px-4 pb-3 pt-0">
               <p class="flex items-start gap-1.5 text-xs text-red-700">
                 <LucideIcon :icon="CircleAlert" class="mt-px size-3.5 shrink-0" />
                 <span>{{ account.problem ?? account.last_error }}</span>
@@ -118,7 +126,7 @@ const SOON_DAYS = 7
           </tr>
         </template>
         <tr v-if="!accounts.length">
-          <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-400">还没有 PSN 账号。添加一个后 bridge 才能访问 PSN。</td>
+          <td :colspan="columns" class="px-4 py-8 text-center text-sm text-slate-400">还没有 PSN 账号。添加一个后 bridge 才能访问 PSN。</td>
         </tr>
       </tbody>
     </table>

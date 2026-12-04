@@ -7,7 +7,8 @@ import type { AdminPsnError } from '~/types/admin'
  * the request id, the bridge's message and every call made to Sony with what Sony
  * said. Only one row is open at a time; a new list closes it.
  */
-const props = defineProps<{ rows: AdminPsnError[]; busy?: boolean }>()
+const props = defineProps<{ rows: AdminPsnError[]; busy?: boolean; showBridge?: boolean }>()
+const columns = computed(() => (props.showBridge ? 8 : 7))
 
 const open = ref<number | null>(null)
 watch(() => props.rows, () => { open.value = null })
@@ -28,6 +29,7 @@ function statusClass(status: number): string {
       <thead class="bg-slate-50 text-[11px] text-slate-400">
         <tr>
           <th class="px-4 py-2 font-medium">时间</th>
+          <th v-if="showBridge" class="px-2 py-2 font-medium">bridge</th>
           <th class="px-2 py-2 font-medium">接口</th>
           <th class="px-2 py-2 font-medium">结果</th>
           <th class="px-2 py-2 font-medium">类型</th>
@@ -38,7 +40,7 @@ function statusClass(status: number): string {
       </thead>
       <tbody>
         <tr v-if="!rows.length">
-          <td colspan="7" class="px-4 py-8 text-center text-sm text-slate-400">{{ busy ? '正在加载…' : '这个时段没有记录。' }}</td>
+          <td :colspan="columns" class="px-4 py-8 text-center text-sm text-slate-400">{{ busy ? '正在加载…' : '这个时段没有记录。' }}</td>
         </tr>
         <template v-for="error in rows" :key="error.id">
           <tr
@@ -50,6 +52,7 @@ function statusClass(status: number): string {
             @keydown.enter.prevent="toggle(error.id)"
           >
             <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-400">{{ adminDate(error.occurred_at) }}</td>
+            <td v-if="showBridge" class="whitespace-nowrap px-2 py-2 text-slate-600">{{ error.bridge_name ?? '—' }}</td>
             <td class="px-2 py-2 font-medium text-slate-900">{{ error.route }}</td>
             <td class="px-2 py-2">
               <span class="rounded px-1.5 py-px font-semibold tabular-nums" :class="statusClass(error.status)">{{ error.status }}</span>
@@ -70,7 +73,7 @@ function statusClass(status: number): string {
             </td>
           </tr>
           <tr v-if="open === error.id">
-            <td colspan="7" class="px-4 pb-3">
+            <td :colspan="columns" class="px-4 pb-3">
               <div class="space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-[11px] leading-5 text-slate-600">
                 <p class="flex flex-wrap gap-x-4 gap-y-0.5">
                   <span><span class="text-slate-400">请求号</span> <span class="font-mono">{{ error.request_id }}</span></span>

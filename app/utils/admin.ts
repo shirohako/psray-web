@@ -508,6 +508,23 @@ export function adminDaysLeft(value: unknown, now: Date = new Date()): number | 
   return Math.floor((date.getTime() - now.getTime()) / 86_400_000)
 }
 
+/**
+ * One bridge's health in a word, for the tab dot and the overview card: `bad` when it
+ * can't be reached or has no usable account, `warn` when it serves but something is
+ * off (PSN breaker open, configuration not current, just marked down), `muted` when
+ * disabled or not asked yet.
+ */
+export function adminPsnBridgeTone(node: {
+  is_enabled: boolean
+  marked_down: boolean
+  status: { reachable: boolean; ready?: boolean; upstream_healthy?: boolean; config?: { in_sync: boolean } } | null
+}): 'good' | 'warn' | 'bad' | 'muted' {
+  if (!node.is_enabled || node.status === null) return 'muted'
+  if (!node.status.reachable || !node.status.ready) return 'bad'
+  if (!node.status.upstream_healthy || node.status.config?.in_sync === false || node.marked_down) return 'warn'
+  return 'good'
+}
+
 /** Data endpoints of the bridge; ops calls (status, health, reload) don't count as traffic. */
 const PSN_OPS_ENDPOINTS = new Set(['status', 'ready', 'live', 'reload', 'verify'])
 

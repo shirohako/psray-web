@@ -43,6 +43,7 @@ const checks = computed<Check[]>(() => {
     ['running', 'online', 'active'].includes(queues.worker_status) &&
     !paused
   const psnProblems = psn.accounts.filter((account) => account.problem).length
+  const bridgesDown = (psn.bridges ?? []).filter((bridge) => bridge.reachable === false).length
   const skipped = sync?.last_dispatch?.skipped
   return [
     {
@@ -58,12 +59,13 @@ const checks = computed<Check[]>(() => {
     {
       key: 'psn',
       label: 'PSN 连接',
-      ok: psn.ok && !psnProblems,
+      ok: psn.ok && !psnProblems && !bridgesDown,
       detail: !psn.ok
         ? psn.reason || '不可用'
-        : psnProblems
-          ? `${psnProblems} 个账号需要处理`
-          : '正常',
+        : [
+            bridgesDown ? `${bridgesDown} 个 bridge 连不上` : '',
+            psnProblems ? `${psnProblems} 个账号需要处理` : '',
+          ].filter(Boolean).join('，') || '正常',
     },
     {
       key: 'auto-sync',

@@ -8,6 +8,7 @@ import {
   adminLocalToUtc,
   adminLogLines,
   adminDaysLeft,
+  adminPsnBridgeTone,
   adminPsnState,
   adminPsnTotals,
   adminMailPlaceholder,
@@ -170,6 +171,19 @@ describe('PSN connection page helpers', () => {
       'limiter.rejected.trophy': 4, 'upstream.trophyGroups.ok': 99,
     })).toEqual({ requests: 13, failed: 3, rateLimited: 4 })
     expect(adminPsnTotals(undefined)).toEqual({ requests: 0, failed: 0, rateLimited: 0 })
+  })
+  it('sums a bridge up in one tone for its tab and card', () => {
+    const up = { reachable: true, ready: true, upstream_healthy: true, config: { in_sync: true } }
+    const node = (status: Record<string, unknown> | null, extra: Record<string, unknown> = {}) =>
+      ({ is_enabled: true, marked_down: false, status: status as never, ...extra })
+    expect(adminPsnBridgeTone(node(up))).toBe('good')
+    expect(adminPsnBridgeTone(node({ reachable: false }))).toBe('bad')
+    expect(adminPsnBridgeTone(node({ ...up, ready: false }))).toBe('bad')
+    expect(adminPsnBridgeTone(node({ ...up, upstream_healthy: false }))).toBe('warn')
+    expect(adminPsnBridgeTone(node({ ...up, config: { in_sync: false } }))).toBe('warn')
+    expect(adminPsnBridgeTone(node(up, { marked_down: true }))).toBe('warn')
+    expect(adminPsnBridgeTone(node(up, { is_enabled: false }))).toBe('muted')
+    expect(adminPsnBridgeTone(node(null))).toBe('muted')
   })
 })
 
