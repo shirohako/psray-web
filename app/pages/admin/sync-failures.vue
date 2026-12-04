@@ -18,16 +18,20 @@ const filters = [
   { key: 'to', label: '结束时间', type: 'datetime-local' },
 ]
 
-// 留有错误的用户全部排进自动同步：按每分钟 N 个打散，由定时派发按队列余量分批执行。
+// 错误记在谁名下就重新同步谁：站内的用户排进自动同步（停了的也同步一轮），站内没有的先建档。
+// 按每分钟 N 个打散，由定时派发按队列余量分批执行。
 interface ResyncPreview {
   users: number
-  auto_sync_off: number
-  unmatched_errors: number
+  stopped: number
+  imports: number
+  errors: number
+  other_errors: number
   auto_sync_enabled: boolean
 }
 interface ResyncResult {
   users: number
   scheduled: number
+  imports: number
   minutes: number
 }
 const api = useAdminApi()
@@ -38,8 +42,9 @@ const rate = ref(3)
 const resyncing = ref(false)
 const resyncError = ref<any>(null)
 const validRate = computed(() => Number.isInteger(rate.value) && rate.value >= 1 && rate.value <= 60)
+const targets = computed(() => (preview.value ? preview.value.users + preview.value.imports : 0))
 const estimate = computed(() =>
-  preview.value && validRate.value ? duration(Math.ceil(preview.value.users / rate.value)) : '',
+  preview.value && validRate.value ? duration(Math.ceil(targets.value / rate.value)) : '',
 )
 
 function duration(minutes: number): string {
@@ -108,26 +113,27 @@ async function resync() {
       <p v-if="!preview && !resyncError" class="text-slate-400">正在统计…</p>
       <template v-if="preview && !result">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="admin-count">{{ preview.users }} 个用户</span>
-          <span v-if="preview.auto_sync_off" class="admin-count">{{ preview.auto_sync_off }} 个关闭了自动同步，不处理</span>
-          <span v-if="preview.unmatched_errors" class="admin-count">{{ preview.unmatched_errors }} 条错误对不上现有用户</span>
+          <span class="admin-count">{{ targets }} 个用户 · {{ preview.errors }} 条错误</span>
+          <span v-if="preview.stopped" class="admin-count">{{ preview.stopped }} 个已停止自动同步，只同步这一轮</span>
+          <span v-if="preview.imports" class="admin-count">{{ preview.imports }} 个站内还没有，先建档</span>
+          <span v-if="preview.other_errors" class="admin-count">{{ preview.other_errors }} 条不处理（不属于任何用户，或账号已被停用）</span>
         </div>
         <p v-if="!preview.auto_sync_enabled" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          自动同步总开关没有打开，排进去也不会派发。
+          自动同步总开关没有打开，站内已有的用户排进去也不会派发。
         </p>
         <div class="space-y-1.5">
           <label for="resync-rate" class="block text-xs font-medium text-slate-700">每分钟排几个</label>
           <div class="flex items-center gap-3">
             <input id="resync-rate" v-model.number="rate" type="number" min="1" max="60" class="admin-input w-24" />
-            <span v-if="estimate && preview.users" class="text-xs text-slate-500">约 {{ estimate }} 排完</span>
+            <span v-if="estimate && targets" class="text-xs text-slate-500">约 {{ estimate }} 排完</span>
           </div>
         </div>
         <p class="text-xs leading-5 text-slate-500">
-          按到期时间打散排进自动同步，由定时派发按队列余量分批执行；本来就会更早同步的不推后。这些用户会无视水位线从零同步，每个游戏都成功后，他们的错误自动删除。
+          按到期时间打散排进自动同步，由定时派发按队列余量分批执行；本来就会更早同步的不推后。站内还没有的按 PSN ID 建档后同步，查无此人、资料私密的跳过。这些用户会无视水位线从零同步，每个游戏都成功后，他们的错误自动删除。
         </p>
       </template>
       <p v-if="result" class="leading-6">
-        已排进 {{ result.scheduled }} 个用户<template v-if="result.users > result.scheduled">，另外 {{ result.users - result.scheduled }} 个本来就会更早同步</template>，约 {{ duration(result.minutes) }}内陆续开始。
+        已排进 {{ result.scheduled }} 个用户<template v-if="result.imports">、{{ result.imports }} 个待建档</template><template v-if="result.users > result.scheduled">，另外 {{ result.users - result.scheduled }} 个本来就会更早同步</template>，约 {{ duration(result.minutes) }}内陆续开始。
       </p>
       <AdminError :error="resyncError" />
     </div>
@@ -138,7 +144,7 @@ async function resync() {
           v-if="!result"
           type="button"
           class="admin-button admin-primary"
-          :disabled="resyncing || !preview || !preview.users || !validRate"
+          :disabled="resyncing || !preview || !targets || !validRate"
           @click="resync"
         >{{ resyncing ? '正在排期…' : '排进自动同步' }}</button>
       </div>
