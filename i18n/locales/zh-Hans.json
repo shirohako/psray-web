@@ -2272,6 +2272,7 @@
         "hint": "存档能继承，但奖杯不会自动弹出，要用继承的存档重新触发。"
       }
     },
+    "tierHint": "{name}：{hint}",
     "direction": {
       "to_ps5": "PS4 → PS5",
       "to_ps4": "PS5 → PS4",

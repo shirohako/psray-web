@@ -2272,6 +2272,7 @@
         "hint": "存檔能繼承，但獎盃不會自動跳出，要用繼承的存檔重新觸發。"
       }
     },
+    "tierHint": "{name}：{hint}",
     "direction": {
       "to_ps5": "PS4 → PS5",
       "to_ps4": "PS5 → PS4",

@@ -9,12 +9,13 @@ export type SaveTransferDirection = 'to_ps5' | 'to_ps4' | 'both'
 
 /**
  * Colours per tier: instant uses the platinum cyan, partial sky, retrigger slate.
- * `line` / `head` draw a card's route arrow (dashed for retrigger: the trophies don't pop on their own).
+ * `line` / `head` draw a card's route arrow (dashed for retrigger: the trophies don't pop on their own);
+ * `text` colours a tier's name written without the pill (the legend's tiles on phones).
  */
-export const SAVE_TRANSFER_TIER_CLASS: Record<SaveTransferTier, { badge: string, dot: string, ring: string, line: string, head: string }> = {
-  instant: { badge: 'bg-cyan-50 text-cyan-700 ring-cyan-200', dot: 'bg-cyan-400', ring: 'ring-cyan-300', line: 'border-cyan-400', head: 'text-cyan-400' },
-  partial: { badge: 'bg-sky-50 text-sky-700 ring-sky-200', dot: 'bg-sky-400', ring: 'ring-sky-300', line: 'border-sky-400', head: 'text-sky-400' },
-  retrigger: { badge: 'bg-slate-100 text-slate-600 ring-slate-200', dot: 'bg-slate-400', ring: 'ring-slate-300', line: 'border-dashed border-slate-400', head: 'text-slate-400' },
+export const SAVE_TRANSFER_TIER_CLASS: Record<SaveTransferTier, { badge: string, text: string, dot: string, ring: string, line: string, head: string }> = {
+  instant: { badge: 'bg-cyan-50 text-cyan-700 ring-cyan-200', text: 'text-cyan-700', dot: 'bg-cyan-400', ring: 'ring-cyan-300', line: 'border-cyan-400', head: 'text-cyan-400' },
+  partial: { badge: 'bg-sky-50 text-sky-700 ring-sky-200', text: 'text-sky-700', dot: 'bg-sky-400', ring: 'ring-sky-300', line: 'border-sky-400', head: 'text-sky-400' },
+  retrigger: { badge: 'bg-slate-100 text-slate-600 ring-slate-200', text: 'text-slate-600', dot: 'bg-slate-400', ring: 'ring-slate-300', line: 'border-dashed border-slate-400', head: 'text-slate-400' },
 }
 
 /** The side a direction sends from and the side it lands on. */

@@ -50,6 +50,11 @@ const confirmedHint = computed(() => (props.entry.verified ? 'saveTransfer.entry
 
 const label = (generation: SaveTransferGeneration) => generation === 'ps5' ? 'PS5' : 'PS4'
 const version = (generation: SaveTransferGeneration) => t('saveTransfer.entry.version', { platform: label(generation) })
+/** "+N regional lists": the side's lists besides its cover. Phones show just "+N" (this stays the button's label). */
+function regions(generation: SaveTransferGeneration) {
+  const others = props.entry.sides[generation].length - 1
+  return t('saveTransfer.entry.regions', { count: others }, others)
+}
 /** The side's cover: its most-owned list. */
 const lead = (generation: SaveTransferGeneration) => props.entry.sides[generation][0] ?? null
 const column = { ps4: 'col-start-1', ps5: 'col-start-3' } as const
@@ -67,7 +72,8 @@ const column = { ps4: 'col-start-1', ps5: 'col-start-3' } as const
         <h3 class="truncate text-sm font-semibold text-slate-900">{{ entry.title }}</h3>
         <p v-if="entry.original_title && entry.original_title !== entry.title" class="truncate text-xs text-slate-500">{{ entry.original_title }}</p>
       </div>
-      <Tooltip :content="$t(confirmedHint)">
+      <!-- shrink-0 on the tooltip's wrapper too, or a long title squeezes it and the badge pokes out of the card. -->
+      <Tooltip :content="$t(confirmedHint)" class="shrink-0">
         <span
           class="inline-flex h-5.5 shrink-0 cursor-default items-center gap-1 rounded-md px-1.5 text-[11px] font-medium ring-1 ring-inset"
           :class="entry.verified ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-50 text-slate-500 ring-slate-200'"
@@ -81,34 +87,39 @@ const column = { ps4: 'col-start-1', ps5: 'col-start-3' } as const
     <!--
       The route: PS4 cover, one arrow per direction, PS5 cover; each version's
       name (and its other regional lists) under its cover. A side without a
-      list (rare) keeps its place empty.
+      list (rare) keeps its place empty. Phones get narrower covers and put
+      each label above its arrow, so a long label still fits on one line.
     -->
-    <div class="grid grid-cols-[5rem_minmax(0,1fr)_5rem] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_6.5rem]">
+    <div class="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_6.5rem]">
       <template v-for="generation in (['ps4', 'ps5'] as const)" :key="generation">
         <AppLink
           v-if="lead(generation)"
           :to="`/trophies/${lead(generation)!.id}`"
-          class="relative row-start-1 flex h-11 items-center justify-center transition hover:-translate-y-0.5 sm:h-14.5"
+          class="relative row-start-1 flex h-10 items-center justify-center transition hover:-translate-y-0.5 sm:h-14.5"
           :class="column[generation]"
         >
           <TrophySetImage :src="lead(generation)!.icon_url" :alt="`${entry.title} · ${version(generation)}`" :platform="lead(generation)!.platform" />
         </AppLink>
         <span
           v-else
-          class="row-start-1 grid h-11 place-items-center rounded-lg border border-dashed border-slate-200 text-[10px] text-slate-400 sm:h-14.5"
+          class="row-start-1 grid h-10 place-items-center rounded-lg border border-dashed border-slate-200 text-[10px] text-slate-400 sm:h-14.5"
           :class="column[generation]"
           aria-hidden="true"
         >{{ label(generation) }}</span>
 
-        <div class="row-start-2 flex flex-col items-center gap-0.5 self-start text-center" :class="column[generation]">
-          <span class="text-[11px] font-semibold leading-4 text-slate-700">{{ version(generation) }}</span>
-          <DropdownMenu v-if="entry.sides[generation].length > 1" :align="generation === 'ps4' ? 'left' : 'right'" panel-class="w-72 px-1.5 py-1.5">
+        <!-- Phones: version and "+N" on one line; from sm: the full "+N regional lists" under the version. -->
+        <div class="row-start-2 flex items-center justify-center gap-1 self-start text-center sm:flex-col sm:gap-0.5" :class="column[generation]">
+          <span class="whitespace-nowrap text-[11px] font-semibold leading-4 text-slate-700">{{ version(generation) }}</span>
+          <!-- `flex` so the button, not a line box around it, sets the height: keeps "+N" level with the version. -->
+          <DropdownMenu v-if="entry.sides[generation].length > 1" class="flex" :align="generation === 'ps4' ? 'left' : 'right'" panel-class="w-72 px-1.5 py-1.5">
             <button
               type="button"
               aria-haspopup="menu"
+              :aria-label="regions(generation)"
               class="inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap rounded text-[11px] font-medium leading-4 text-sky-700 hover:underline focus-visible:outline-2 focus-visible:outline-sky-600"
             >
-              {{ $t('saveTransfer.entry.regions', { count: entry.sides[generation].length - 1 }, entry.sides[generation].length - 1) }}
+              <span class="sm:hidden">+{{ entry.sides[generation].length - 1 }}</span>
+              <span class="max-sm:hidden">{{ regions(generation) }}</span>
               <LucideIcon :icon="ChevronDown" class="size-3" />
             </button>
             <template #menu="{ close }">
@@ -142,18 +153,35 @@ const column = { ps4: 'col-start-1', ps5: 'col-start-3' } as const
         </div>
       </template>
 
-      <ul class="col-start-2 row-start-1 flex min-w-0 flex-col gap-2">
-        <li v-for="lane in lanes" :key="lane.key" class="flex items-center">
+      <!--
+        On phones two stacked arrows are taller than a cover; they span the
+        cover's row and the version row, so each version stays right under its cover.
+      -->
+      <ul class="col-start-2 row-start-1 flex min-w-0 flex-col gap-2" :class="{ 'max-sm:row-span-2': lanes.length > 1 }">
+        <!--
+          Two equal halves of the arrow, the arrowhead inside its half. From sm
+          the pill sits between them (same centre line whichever way the arrow
+          points); on phones it sits on top and the halves meet into one arrow.
+        -->
+        <li
+          v-for="lane in lanes"
+          :key="lane.key"
+          class="grid grid-cols-2 items-center gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-y-0"
+        >
           <span class="sr-only">{{ $t(`saveTransfer.direction.${lane.key}`) }}</span>
-          <svg v-if="lane.leftward" viewBox="0 0 10 12" class="h-3 w-2.5 shrink-0" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].head" aria-hidden="true">
-            <path d="M10 0 L0 6 L10 12 Z" fill="currentColor" />
-          </svg>
-          <span class="min-w-2.5 flex-1 border-t-2" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].line" aria-hidden="true" />
-          <span class="shrink-0 px-1.5"><ToolsSaveTransferTierBadge :tier="lane.tier" /></span>
-          <span class="min-w-2.5 flex-1 border-t-2" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].line" aria-hidden="true" />
-          <svg v-if="!lane.leftward" viewBox="0 0 10 12" class="h-3 w-2.5 shrink-0" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].head" aria-hidden="true">
-            <path d="M0 0 L10 6 L0 12 Z" fill="currentColor" />
-          </svg>
+          <span class="col-start-1 row-start-2 flex items-center sm:row-start-1" aria-hidden="true">
+            <svg v-if="lane.leftward" viewBox="0 0 10 12" class="h-3 w-2.5 shrink-0" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].head">
+              <path d="M10 0 L0 6 L10 12 Z" fill="currentColor" />
+            </svg>
+            <span class="min-w-2.5 flex-1 border-t-2" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].line" />
+          </span>
+          <span class="col-span-2 row-start-1 justify-self-center sm:col-span-1 sm:col-start-2 sm:px-1.5"><ToolsSaveTransferTierBadge :tier="lane.tier" /></span>
+          <span class="col-start-2 row-start-2 flex items-center sm:col-start-3 sm:row-start-1" aria-hidden="true">
+            <span class="min-w-2.5 flex-1 border-t-2" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].line" />
+            <svg v-if="!lane.leftward" viewBox="0 0 10 12" class="h-3 w-2.5 shrink-0" :class="SAVE_TRANSFER_TIER_CLASS[lane.tier].head">
+              <path d="M0 0 L10 6 L0 12 Z" fill="currentColor" />
+            </svg>
+          </span>
         </li>
       </ul>
     </div>

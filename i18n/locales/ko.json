@@ -2272,6 +2272,7 @@
         "hint": "세이브는 이어지지만 트로피는 자동으로 풀리지 않아, 옮긴 세이브로 다시 달성해야 합니다."
       }
     },
+    "tierHint": "{name}: {hint}",
     "direction": {
       "to_ps5": "PS4 → PS5",
       "to_ps4": "PS5 → PS4",

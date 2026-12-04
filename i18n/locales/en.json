@@ -2272,6 +2272,7 @@
         "hint": "The save carries over, but trophies don't pop by themselves: trigger them again from that save."
       }
     },
+    "tierHint": "{name}: {hint}",
     "direction": {
       "to_ps5": "PS4 → PS5",
       "to_ps4": "PS5 → PS4",
