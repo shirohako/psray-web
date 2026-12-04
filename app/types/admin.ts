@@ -1175,30 +1175,45 @@ export interface AdminSaveTransferDetail extends AdminSaveTransferSummary {
   members: AdminSaveTransferMember[]
 }
 
-/** An endpoint the PSN query page can call (GET /admin/psn/query). `budgets` are the bridge limit groups it spends; user and search are the tight ones. */
+/**
+ * A Sony endpoint the PSN query page can call alone (GET /admin/psn/query). `key` is the
+ * bridge's name for it; `url` is the Sony address, parameters in braces; `budgets` are the
+ * bridge limit groups it spends (user and search are the tight ones).
+ */
 export interface AdminPsnQueryEndpoint {
-  key: 'profile' | 'accountProfile' | 'trophySummary' | 'identity' | 'titles' | 'trophies' | 'set'
-  label: string
-  path: string
-  sony: string
+  key:
+    | 'search'
+    | 'profile'
+    | 'legacyRegion'
+    | 'identity'
+    | 'trophySummary'
+    | 'trophyTitles'
+    | 'earnedTrophies'
+    | 'trophyGroups'
+    | 'titleTrophies'
+  /** Which Sony API it belongs to; the page groups by it: search, userProfile, trophy · users, trophy · titles. */
+  group: string
+  method: 'GET' | 'POST'
+  url: string
   budgets: string[]
   params: AdminPsnQueryParam[]
 }
 
-export type AdminPsnQueryParam = 'psnid' | 'account' | 'np' | 'service' | 'lang' | 'limit' | 'offset'
+/** Named as Sony names them. `accountId` also takes a PSN ID the site knows. */
+export type AdminPsnQueryParam = 'onlineId' | 'accountId' | 'npCommunicationId' | 'npServiceName' | 'language' | 'limit' | 'offset'
 
 export interface AdminPsnQueryMeta {
   endpoints: AdminPsnQueryEndpoint[]
   bridges: { id: number; name: string; is_local: boolean; is_enabled: boolean }[]
 }
 
-/** One query's answer (POST /admin/psn/query): the bridge's response as it came, and the calls it made to Sony. */
+/** One query's answer (POST /admin/psn/query): Sony's response as it came through the bridge, and the calls made for it. */
 export interface AdminPsnQueryResult {
   endpoint: AdminPsnQueryEndpoint['key']
   path: string
   query: Record<string, string | number>
   bridge: { id: number; name: string }
-  /** Set when `account` was a PSN ID, swapped for its account_id from the site's records. */
+  /** Set when `accountId` was a PSN ID, swapped for its account_id from the site's records. */
   resolved: { psnid: string; account_id: string } | null
   /** null when the bridge could not be reached (see transport_error). */
   status: number | null
