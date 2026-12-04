@@ -5,12 +5,14 @@ import type { StageState } from '~/services/series'
  * A player's progress through a series as one bar per main stage: full cyan
  * for 100%, pale cyan for platinum without 100%, a dark partial fill for a
  * stage in progress, empty for unplayed. The fills grow in once on mount.
+ * `dark` is for a dark ground (the series page's hero).
  */
 const props = withDefaults(defineProps<{
   stages: { state: StageState; best?: number; name?: string }[]
   size?: 'sm' | 'md'
   /** Accessible summary, e.g. "4 of 7 stages cleared". */
   label?: string
+  dark?: boolean
 }>(), { size: 'md', label: undefined })
 
 const { t } = useI18n()
@@ -28,7 +30,7 @@ const FILL: Record<StageState, string> = {
 
 const segments = computed(() => props.stages.map((stage, index) => ({
   key: index,
-  fill: FILL[stage.state],
+  fill: props.dark && stage.state === 'started' ? 'bg-slate-200' : FILL[stage.state],
   width: stage.state === 'complete' || stage.state === 'platinum' ? 100 : stage.state === 'started' ? Math.max(8, stage.best ?? 0) : 0,
   // Name and state on separate lines of the tooltip.
   title: [stage.name, t(`series.state.${stage.state}`)].filter(Boolean).join('\n'),
@@ -41,8 +43,8 @@ const segments = computed(() => props.stages.map((stage, index) => ({
       v-for="(segment, index) in segments"
       :key="segment.key"
       :title="segment.title"
-      class="relative min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200/80"
-      :class="size === 'sm' ? 'h-1.5' : 'h-2'"
+      class="relative min-w-0 flex-1 overflow-hidden rounded-full"
+      :class="[size === 'sm' ? 'h-1.5' : 'h-2', dark ? 'bg-white/15' : 'bg-slate-200/80']"
     >
       <span
         class="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"

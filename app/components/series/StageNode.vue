@@ -2,7 +2,7 @@
 import type { StageState } from '~/services/series'
 
 /**
- * The timeline marker of a stage. Guests see its number; a player sees how far
+ * The progress marker at the head of a stage. Guests see its number; a player sees how far
  * they got: a filled disc with a check at 100%, a full cyan ring for platinum
  * without 100%, a partial ring for a stage in progress, a faded number when
  * unplayed. Side stages show a dot instead of a number.
@@ -43,7 +43,7 @@ const text = computed(() => ({
 </script>
 
 <template>
-  <span class="relative grid size-9 shrink-0 place-items-center" aria-hidden="true">
+  <span class="relative grid size-[30px] shrink-0 place-items-center" aria-hidden="true">
     <svg viewBox="0 0 36 36" class="absolute inset-0 size-full -rotate-90">
       <circle cx="18" cy="18" :r="RADIUS" :class="disc" class="stroke-slate-200 transition-colors" stroke-width="2" />
       <circle
@@ -60,10 +60,10 @@ const text = computed(() => ({
         class="transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
       />
     </svg>
-    <svg v-if="state === 'complete'" viewBox="0 0 24 24" class="relative size-4 text-white" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <svg v-if="state === 'complete'" viewBox="0 0 24 24" class="relative size-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
     <span v-else-if="label === null" class="relative size-1.5 rounded-full bg-current" :class="text" />
-    <span v-else class="relative text-[13px] font-semibold tabular-nums" :class="text">{{ label }}</span>
+    <span v-else class="relative text-xs font-semibold tabular-nums" :class="text">{{ label }}</span>
   </span>
 </template>

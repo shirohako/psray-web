@@ -3,7 +3,7 @@ import { ChevronRight, Globe } from 'lucide'
 import type { SeriesEntry, SeriesEntryProgress } from '~/services/series'
 
 /**
- * One version (trophy set) inside a stage: artwork, title, platforms, region
+ * One version (trophy set) under a stage's header: artwork, title, platforms, region
  * and trophy counts. Guests see how many played it and how many finished it; a
  * player's view always shows a progress bar, empty at 0% for a version they
  * haven't played. The row opens the trophy set, with the player's progress
@@ -36,15 +36,15 @@ function open(event: MouseEvent) {
 <template>
   <a
     :href="href(`/trophies/${entry.id}`)"
-    class="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50 sm:gap-4"
+    class="group flex items-center gap-3 px-3 py-2 transition-colors hover:bg-slate-50 sm:gap-4 sm:pl-[58px] sm:pr-4"
     @click="open"
   >
-    <div class="relative flex h-11 w-20 shrink-0 items-center justify-center">
+    <div class="relative flex h-8 w-[58px] shrink-0 items-center justify-center">
       <TrophySetImage :src="entry.icon_url" :alt="entry.localized_name" :platform="platforms" />
     </div>
 
     <div class="min-w-0 flex-1 space-y-1">
-      <p class="truncate text-sm font-medium text-slate-900 transition-colors group-hover:text-sky-700" :lang="contentLang(entry.display_language, entry.localized_name)">
+      <p class="truncate text-[13px] font-medium text-slate-900 transition-colors group-hover:text-sky-700" :lang="contentLang(entry.display_language, entry.localized_name)">
         {{ entry.localized_name }}
       </p>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
@@ -70,7 +70,7 @@ function open(event: MouseEvent) {
       </div>
     </div>
 
-    <div class="hidden w-52 shrink-0 justify-end sm:flex">
+    <div class="hidden w-48 shrink-0 justify-end sm:flex">
       <div v-if="!psnid" class="text-right text-xs leading-5 text-slate-500 tabular-nums">
         <p>{{ $t('series.detail.owners', { count: fmt(entry.owners) }) }}</p>
         <p v-if="entry.completion_rate != null">{{ $t('series.detail.completionRate', { rate: `${entry.completion_rate}%` }) }}</p>

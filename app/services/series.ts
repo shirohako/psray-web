@@ -71,6 +71,8 @@ export interface SeriesStage {
   name: string
   /** Release date of the original (`YYYY-MM-DD`); may be `null`. */
   release_date: string | null
+  /** Box art (portrait, about 3:4) of the stage's game, else of its most played version's game; may be `null`. */
+  cover: MediaImage | null
   entries: SeriesEntry[]
 }
 

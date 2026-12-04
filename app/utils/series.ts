@@ -7,6 +7,8 @@ import type {
   SeriesViewer,
   StageState,
 } from '~/services/series'
+import type { MediaImage } from '~/types/media'
+import { platformList } from '~/utils/profile'
 import { TROPHY_SEARCH_MIN_LENGTH } from '~/utils/trophyLibrary'
 
 /** Divides evenly into the 1 / 2 / 3 column card grid. */
@@ -80,6 +82,31 @@ export function seriesCardUrl(cardBase: string, series: Pick<SeriesItem, 'id' | 
 
 export const mainStages = (stages: SeriesStage[]) => stages.filter(stage => stage.kind === 'main')
 export const sideStages = (stages: SeriesStage[]) => stages.filter(stage => stage.kind === 'side')
+
+/** Consoles named on the series page, newest first (the share card's list). */
+const SERIES_PLATFORMS = ['PS5', 'PS4', 'PS3', 'PSVITA', 'PSP']
+
+/** The consoles the series' versions are on, newest first. */
+export function seriesPlatforms(stages: SeriesStage[]): string[] {
+  const found = new Set(stages.flatMap(stage => stage.entries.flatMap(entry => platformList(entry.platform))))
+  return SERIES_PLATFORMS.filter(platform => found.has(platform))
+}
+
+/**
+ * Box art for the backdrop of the series page: each stage's cover once, main
+ * stages first, repeated in that order until there are `count` tiles. Empty
+ * when no stage has art.
+ */
+export function seriesCoverWall(stages: SeriesStage[], count: number, skip: ReadonlySet<string> = new Set()): MediaImage[] {
+  const seen = new Set(skip)
+  const covers: MediaImage[] = []
+  for (const stage of [...mainStages(stages), ...sideStages(stages)]) {
+    if (!stage.cover || seen.has(stage.cover.url)) continue
+    seen.add(stage.cover.url)
+    covers.push(stage.cover)
+  }
+  return covers.length ? Array.from({ length: count }, (_, index) => covers[index % covers.length]!) : []
+}
 
 /** The viewer's progress keyed by trophy set id (empty for guests and private profiles). */
 export function entryProgressMap(viewer: SeriesViewer | null | undefined): Map<number, SeriesEntryProgress> {

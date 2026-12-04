@@ -12,15 +12,14 @@
     <SeriesHero :series="data" :psnid="psnid" @view="viewPlayer" />
 
     <section :aria-label="$t('series.detail.stagesTitle')">
-      <ol>
-        <SeriesStageCard
-          v-for="(stage, index) in main"
+      <ol class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <SeriesStageGroup
+          v-for="stage in main"
           :key="stage.id"
           :stage="stage"
           :state="states.get(stage.id)"
           :progress="progress"
           :psnid="viewerPsnid"
-          :last="index === main.length - 1"
         />
       </ol>
     </section>
@@ -30,15 +29,14 @@
         <h2 id="series-side-heading" class="text-sm font-semibold text-slate-900">{{ $t('series.detail.side') }}</h2>
         <p class="text-xs text-slate-400">{{ $t('series.detail.sideHint') }}</p>
       </div>
-      <ol>
-        <SeriesStageCard
-          v-for="(stage, index) in side"
+      <ol class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <SeriesStageGroup
+          v-for="stage in side"
           :key="stage.id"
           :stage="stage"
           :state="states.get(stage.id)"
           :progress="progress"
           :psnid="viewerPsnid"
-          :last="index === side.length - 1"
         />
       </ol>
     </section>

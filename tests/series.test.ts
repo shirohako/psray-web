@@ -7,8 +7,10 @@ import {
   parseSeriesLibraryQuery,
   seriesBrowsePath,
   seriesCardUrl,
+  seriesCoverWall,
   seriesLibraryRouteQuery,
   seriesPercent,
+  seriesPlatforms,
   seriesYears,
   sideStages,
   stageStateMap,
@@ -76,6 +78,26 @@ describe('series helpers', () => {
     expect(sideStages(stages).map(stage => stage.id)).toEqual([2])
     expect(seriesPercent(4, 7)).toBe(57)
     expect(seriesPercent(0, 0)).toBe(0)
+  })
+
+  it('lists the consoles newest first, leaving out ones the page has no name for', () => {
+    const stage = (platforms: string[][]) => ({ entries: platforms.map((platform, i) => ({ ...entry(i), platform })) }) as SeriesStage
+    expect(seriesPlatforms([stage([['PS3'], ['PS4', 'PS5']]), stage([['PSVITA'], ['PSVR']])])).toEqual(['PS5', 'PS4', 'PS3', 'PSVITA'])
+    expect(seriesPlatforms([])).toEqual([])
+  })
+
+  it('fills the cover wall with each stage once, main stages first, repeating in order', () => {
+    const cover = (url: string) => ({ id: null, url, width: null, height: null, color: null, srcset: null })
+    const stages = [
+      { id: 1, kind: 'main', cover: cover('a') },
+      { id: 2, kind: 'side', cover: cover('s') },
+      { id: 3, kind: 'main', cover: null },
+      { id: 4, kind: 'main', cover: cover('a') },
+      { id: 5, kind: 'main', cover: cover('b') },
+    ] as SeriesStage[]
+    expect(seriesCoverWall(stages, 7).map(c => c.url)).toEqual(['a', 'b', 's', 'a', 'b', 's', 'a'])
+    expect(seriesCoverWall(stages, 4, new Set(['a'])).map(c => c.url)).toEqual(['b', 's', 'b', 's'])
+    expect(seriesCoverWall([{ id: 1, kind: 'main', cover: null }] as SeriesStage[], 6)).toEqual([])
   })
 
   it('maps the viewer payload by id and tolerates guests and private profiles', () => {
