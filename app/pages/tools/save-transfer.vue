@@ -183,13 +183,12 @@ onMounted(async () => {
     <ToolsSaveTransferLegend :counts="tierCounts" :selected="state.tier" @select="tier => update({ tier })" />
 
     <!--
-      From sm the filters, pager and cards share one panel. On phones the panel
-      goes away (no cards inside a card): the filters get their own card, and the
-      pager and game cards sit on the page.
+      No panel around the results (no cards inside a card): the filters are
+      their own card, and the pager and game cards sit on the page.
     -->
-    <section id="save-transfer-results" class="scroll-mt-20 sm:rounded-lg sm:border sm:border-slate-200 sm:bg-white sm:shadow-sm">
+    <section id="save-transfer-results" class="scroll-mt-20">
       <!-- Filters. Phones: search and sort on one row, the directions as a segmented control under them. -->
-      <div class="flex flex-wrap items-center gap-2 p-3 max-sm:rounded-lg max-sm:border max-sm:border-slate-200 max-sm:bg-white max-sm:shadow-sm sm:flex-nowrap sm:gap-2.5 sm:border-b sm:border-slate-100">
+      <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:flex-nowrap sm:gap-2.5">
         <label class="relative min-w-0 flex-1">
           <span class="sr-only">{{ $t('saveTransfer.filters.search') }}</span>
           <LucideIcon :icon="Search" class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
@@ -232,7 +231,7 @@ onMounted(async () => {
         </label>
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-0.5 pt-3 text-xs text-slate-500 sm:px-3" :class="paged ? 'justify-between' : ''">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-0.5 pt-3 text-xs text-slate-500" :class="paged ? 'justify-between' : ''">
         <div class="flex min-w-0 grow items-center justify-between gap-3" :class="paged ? 'sm:grow-0 sm:justify-start' : ''">
           <span v-if="meta" aria-live="polite">{{ range }}</span>
           <span v-else class="skeleton skeleton-soft h-3 w-24 rounded" aria-hidden="true" />
@@ -243,17 +242,17 @@ onMounted(async () => {
         <Pagination v-if="paged" :page="page" :total-pages="totalPages" :siblings="2" :href-for="pageHref" @update:page="changePage" />
       </div>
 
-      <div v-if="error && !pending" class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-slate-500 max-sm:mt-3 max-sm:rounded-lg max-sm:border max-sm:border-slate-200 max-sm:bg-white">
+      <div v-if="error && !pending" class="mt-3 flex flex-col items-center gap-3 rounded-lg border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-500">
         <p>{{ $t('saveTransfer.failed') }}</p>
         <button type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50" @click="refresh()">
           {{ $t('common.retry') }}
         </button>
       </div>
       <!-- First load on a client-side visit: placeholders on the same grid -->
-      <div v-else-if="!meta" class="grid grid-cols-1 gap-2.5 pt-3 sm:p-3 lg:grid-cols-2" aria-hidden="true">
+      <div v-else-if="!meta" class="grid grid-cols-1 gap-2.5 pt-3 lg:grid-cols-2" aria-hidden="true">
         <div v-for="i in 4" :key="i" class="skeleton skeleton-soft h-40 rounded-lg" />
       </div>
-      <div v-else-if="entries.length === 0" class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-slate-500 max-sm:mt-3 max-sm:rounded-lg max-sm:border max-sm:border-slate-200 max-sm:bg-white">
+      <div v-else-if="entries.length === 0" class="mt-3 flex flex-col items-center gap-3 rounded-lg border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-500">
         <p>{{ meta.listed ? $t('saveTransfer.filters.empty') : $t('saveTransfer.empty') }}</p>
         <button
           v-if="elsewhere"
@@ -265,7 +264,7 @@ onMounted(async () => {
         </button>
       </div>
       <!-- grid-cols-1 caps the column at the section's width: an implicit column grows to the longest (truncated) title. -->
-      <div v-else class="grid grid-cols-1 gap-2.5 pt-3 transition-opacity sm:p-3 lg:grid-cols-2" :class="pending ? 'opacity-55' : ''" :aria-busy="pending">
+      <div v-else class="grid grid-cols-1 gap-2.5 pt-3 transition-opacity lg:grid-cols-2" :class="pending ? 'opacity-55' : ''" :aria-busy="pending">
         <ToolsSaveTransferEntryCard
           v-for="entry in entries"
           :key="entry.id"
@@ -274,7 +273,7 @@ onMounted(async () => {
         />
       </div>
 
-      <div v-if="paged" class="flex flex-wrap items-center justify-between gap-3 px-0.5 py-3 sm:border-t sm:border-slate-100 sm:px-3">
+      <div v-if="paged" class="flex flex-wrap items-center justify-between gap-3 px-0.5 py-3">
         <p class="text-xs text-slate-500">{{ range }}</p>
         <Pagination :page="page" :total-pages="totalPages" :siblings="2" :href-for="pageHref" @update:page="changePage" />
       </div>
