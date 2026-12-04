@@ -56,7 +56,8 @@ const update = (action: string, body: Record<string, unknown>) => run(action, ()
 // ── Official reply ───────────────────────────────────────────────────────────
 
 const reply = ref('')
-const replyImages = ref('')
+const replyImages = ref<FeedbackUpload[]>([])
+const replyUpload = ref<{ whenIdle: () => Promise<void>, onPaste: (e: ClipboardEvent) => void, onDragOver: (e: DragEvent) => void, onDrop: (e: DragEvent) => void } | null>(null)
 const replyStatus = ref('')
 const replyNote = computed(() => [
   '回复会在前台以你的账号显示，并带「官方」标记。',
@@ -66,14 +67,19 @@ const replyNote = computed(() => [
     : props.detail.author === 'guest' ? '作者是访客，收不到邮件通知。' : '作者没有绑定邮箱，收不到邮件通知。',
 ].join(''))
 
+// Screenshots still going up are waited for; ones that failed must be retried or removed first.
 function sendReply() {
-  const images = replyImages.value.split(/\s+/).filter(Boolean)
-  const body: Record<string, unknown> = { content: reply.value.trim() }
-  if (images.length) body.image_urls = images
-  if (replyStatus.value) body.status = replyStatus.value
-  return run('reply', () => api.write(`${path.value}/replies`, body), () => {
+  return run('reply', async () => {
+    await replyUpload.value?.whenIdle()
+    if (replyImages.value.some(image => image.status === 'failed')) throw new Error('有截图没传上去，重试或移除后再发送。')
+    const images = feedbackUploadIds(replyImages.value)
+    const body: Record<string, unknown> = { content: reply.value.trim() }
+    if (images.length) body.images = images
+    if (replyStatus.value) body.status = replyStatus.value
+    return api.write(`${path.value}/replies`, body)
+  }, () => {
     reply.value = ''
-    replyImages.value = ''
+    replyImages.value = []
     replyStatus.value = ''
     return props.refresh()
   })
@@ -242,7 +248,13 @@ function deleteFeedback() {
       <header class="admin-panel-head">
         <h3 class="admin-panel-title">官方回复</h3>
       </header>
-      <form class="space-y-3 p-4" @submit.prevent="sendReply">
+      <form
+        class="space-y-3 p-4"
+        @submit.prevent="sendReply"
+        @paste="replyUpload?.onPaste($event)"
+        @dragover="replyUpload?.onDragOver($event)"
+        @drop="replyUpload?.onDrop($event)"
+      >
         <p class="text-xs leading-relaxed text-slate-500">{{ replyNote }}</p>
         <textarea
           v-model="reply"
@@ -252,13 +264,7 @@ function deleteFeedback() {
           :disabled="!!busy"
           placeholder="回复内容（纯文本，网址会自动变成链接）"
         />
-        <textarea
-          v-model="replyImages"
-          class="admin-input !min-h-16"
-          rows="2"
-          :disabled="!!busy"
-          placeholder="图片链接（可选）：https 开头，每行一个，最多 4 个"
-        />
+        <FeedbackImageUpload ref="replyUpload" v-model="replyImages" compact :disabled="!!busy" />
         <div class="flex flex-wrap items-center justify-end gap-2">
           <label class="flex items-center gap-1.5 text-xs text-slate-500">
             同时把状态改为

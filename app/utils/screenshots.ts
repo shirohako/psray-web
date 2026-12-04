@@ -8,12 +8,12 @@
  * (a 4K PNG uploads as a ~1 MB WebP instead of ~15 MB), and converts what the
  * API can't decode (HEIC, AVIF) when it can.
  */
-import { drawCrop, encodeCrop, formatFileSize, loadImageFile } from '~/utils/media'
+import { API_IMAGE_TYPES, fitLongSide, formatFileSize, imageNeedsRedraw, prepareImageUpload, type UploadImageRule } from '~/utils/media'
 
 const MB = 1024 * 1024
 const GB = 1024 * MB
 
-export const SCREENSHOT_RULE = {
+export const SCREENSHOT_RULE: UploadImageRule = {
   /** The API's limit on an uploaded file. */
   maxBytes: 20 * MB,
   /** Long side the API scales down to. */
@@ -21,7 +21,7 @@ export const SCREENSHOT_RULE = {
   /** Smallest picture the API takes, [width, height]. */
   minSize: [320, 180] as [number, number],
   /** What the API decodes itself; anything else is converted in the browser. */
-  types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as readonly string[],
+  types: API_IMAGE_TYPES,
 }
 
 /** Longest caption, in characters. */
@@ -33,65 +33,22 @@ export const SCREENSHOT_CAPTION_MAX = 100
  */
 export const SCREENSHOT_SOURCE_MAX_BYTES = 80 * MB
 
-export type ScreenshotPrepareError = 'notImage' | 'tooLarge' | 'tooSmall'
-
-export class ScreenshotFileError extends Error {
-  constructor(public readonly reason: ScreenshotPrepareError) {
-    super(reason)
-  }
-}
-
 /**
- * Whether a picture goes up as it is or is redrawn in the browser first:
- * redrawn when the API couldn't read the format, the file is over its limit,
- * or the API would scale it down anyway.
+ * Whether a picture goes up as it is or is redrawn in the browser first
+ * ({@link imageNeedsRedraw} with the screenshot rule).
  */
 export function screenshotNeedsRedraw(file: { type: string, size: number }, width: number, height: number): boolean {
-  return !SCREENSHOT_RULE.types.includes(file.type)
-    || file.size > SCREENSHOT_RULE.maxBytes
-    || Math.max(width, height) > SCREENSHOT_RULE.maxSide
+  return imageNeedsRedraw(file, width, height, SCREENSHOT_RULE)
 }
 
 /** The size a picture is redrawn at: long side at most 2560, never enlarged. */
 export function screenshotOutputSize(width: number, height: number): { width: number, height: number } {
-  const scale = Math.min(1, SCREENSHOT_RULE.maxSide / Math.max(width, height))
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+  return fitLongSide(width, height, SCREENSHOT_RULE.maxSide)
 }
 
-/**
- * The blob to upload for a picked file, or a {@link ScreenshotFileError}.
- * Small enough pictures in a format the API reads go up untouched, so they
- * are only encoded once.
- */
-export async function prepareScreenshot(file: File): Promise<Blob> {
-  if (file.size > SCREENSHOT_SOURCE_MAX_BYTES) throw new ScreenshotFileError('tooLarge')
-
-  let loaded: Awaited<ReturnType<typeof loadImageFile>>
-  try {
-    loaded = await loadImageFile(file)
-  }
-  catch {
-    throw new ScreenshotFileError('notImage')
-  }
-  const { image, url } = loaded
-  try {
-    const { naturalWidth: width, naturalHeight: height } = image
-    const [minWidth, minHeight] = SCREENSHOT_RULE.minSize
-    if (width < minWidth || height < minHeight) throw new ScreenshotFileError('tooSmall')
-    if (!screenshotNeedsRedraw(file, width, height)) return file
-
-    const size = screenshotOutputSize(width, height)
-    const canvas = drawCrop(image, { x: 0, y: 0, width, height }, size.width, size.height)
-    try {
-      return await encodeCrop(canvas, SCREENSHOT_RULE.maxBytes)
-    }
-    catch {
-      throw new ScreenshotFileError('tooLarge')
-    }
-  }
-  finally {
-    URL.revokeObjectURL(url)
-  }
+/** The blob to upload for a picked file, or an {@link ImageFileError}. */
+export function prepareScreenshot(file: File): Promise<Blob> {
+  return prepareImageUpload(file, SCREENSHOT_RULE, SCREENSHOT_SOURCE_MAX_BYTES)
 }
 
 /** `1.24 GB`, `312.5 MB`, `48 KB`. */

@@ -34,15 +34,17 @@ const TYPES: { value: FeedbackType, icon: typeof Bug }[] = [
 
 const type = ref<FeedbackType | null>(null)
 const content = ref('')
-const imageUrls = ref<string[]>([])
+const images = ref<FeedbackUpload[]>([])
+const imageUpload = ref<{ whenIdle: () => Promise<void>, onPaste: (e: ClipboardEvent) => void, onDragOver: (e: DragEvent) => void, onDrop: (e: DragEvent) => void } | null>(null)
+const imageMessage = ref('')
 const guestName = ref('')
 const submitting = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
 const sent = ref<FeedbackDetail | null>(null)
 let context: FeedbackContext | undefined
 
-// Server errors come back as `image_urls.<index>`; the rows are sent as shown.
-const imageErrors = computed(() => imageUrlErrors(fieldErrors.value))
+// Sending waits for screenshots still going up; the button says so meanwhile.
+const waitingForImages = computed(() => submitting.value && feedbackUploadsBusy(images.value))
 const loginLink = computed(() => ({ path: '/auth/login', query: { redirect: route.fullPath } }))
 
 // ── Draft ────────────────────────────────────────────────────────────────────
@@ -52,8 +54,8 @@ const draftKey = computed(() => `feedback-draft:${user.value?.id ?? 'guest'}`)
 function saveDraft() {
   if (!import.meta.client || submitting.value || sent.value) return
   try {
-    const draft = { type: type.value, content: content.value, image_urls: imageUrls.value, guest_name: guestName.value }
-    if (!draft.type && !draft.content && !draft.image_urls.some(Boolean) && !draft.guest_name) localStorage.removeItem(draftKey.value)
+    const draft = { type: type.value, content: content.value, images: feedbackUploadDrafts(images.value), guest_name: guestName.value }
+    if (!draft.type && !draft.content && !draft.images.length && !draft.guest_name) localStorage.removeItem(draftKey.value)
     else localStorage.setItem(draftKey.value, JSON.stringify(draft))
   }
   catch {
@@ -67,9 +69,8 @@ function restoreDraft() {
     if (!draft || typeof draft !== 'object') return
     type.value = FEEDBACK_TYPES.includes(draft.type) ? draft.type : null
     content.value = typeof draft.content === 'string' ? draft.content : ''
-    imageUrls.value = Array.isArray(draft.image_urls)
-      ? draft.image_urls.filter((url: unknown): url is string => typeof url === 'string').slice(0, FEEDBACK_MAX_IMAGES)
-      : []
+    // Screenshots that were already up; ones still uploading when the page went are lost.
+    if (!images.value.length) images.value = loggedIn.value ? restoreFeedbackUploads(draft.images, nextFeedbackUploadKey) : []
     guestName.value = typeof draft.guest_name === 'string' ? draft.guest_name : guestName.value
   }
   catch {
@@ -86,7 +87,7 @@ function clearDraft() {
   }
 }
 
-watch([type, content, imageUrls, guestName], saveDraft, { deep: true })
+watch([type, content, images, guestName], saveDraft, { deep: true })
 
 watch(() => props.open, (open) => {
   if (!open || !import.meta.client) return
@@ -104,9 +105,6 @@ function validate() {
   if (!text) errors.content = t('feedback.form.errors.contentRequired')
   else if (text.length < FEEDBACK_CONTENT_MIN) errors.content = t('feedback.form.errors.contentShort', { min: FEEDBACK_CONTENT_MIN })
   else if (text.length > FEEDBACK_CONTENT_MAX) errors.content = t('feedback.form.errors.contentLong', { max: FEEDBACK_CONTENT_MAX })
-  imageUrls.value.forEach((url, index) => {
-    if (!isHttpsUrl(url)) errors[`image_urls.${index}`] = t('feedback.form.errors.imageUrl')
-  })
   if (!loggedIn.value && guestName.value.trim().length > FEEDBACK_GUEST_NAME_MAX) {
     errors.guest_name = t('feedback.form.errors.guestName', { max: FEEDBACK_GUEST_NAME_MAX })
   }
@@ -116,15 +114,20 @@ function validate() {
 
 async function submit() {
   if (submitting.value) return
-  // Drop blank rows and repeats first, so error indexes match what's on screen.
-  imageUrls.value = cleanImageUrls(imageUrls.value)
+  imageMessage.value = ''
   if (!validate() || !type.value) return
   submitting.value = true
+  await imageUpload.value?.whenIdle()
+  if (images.value.some(image => image.status === 'failed')) {
+    imageMessage.value = t('feedback.form.upload.pending')
+    submitting.value = false
+    return
+  }
   try {
     const feedback = await api.create({
       type: type.value,
       content: content.value.trim(),
-      image_urls: imageUrls.value,
+      images: loggedIn.value ? feedbackUploadIds(images.value) : undefined,
       guest_name: loggedIn.value ? undefined : guestName.value.trim() || undefined,
       context,
     })
@@ -141,7 +144,10 @@ async function submit() {
     emit('created', feedback)
   }
   catch (error) {
-    if (error instanceof ApiError && error.isValidation) fieldErrors.value = { ...fieldErrors.value, ...error.fieldErrors() }
+    if (error instanceof ApiError && error.isValidation) {
+      fieldErrors.value = { ...fieldErrors.value, ...error.fieldErrors() }
+      imageMessage.value = rejectFeedbackUploads(images.value, imageFieldErrors(fieldErrors.value))
+    }
     toast.error({ title: t('feedback.form.submitFailed'), description: errorText(error) })
   }
   finally {
@@ -153,7 +159,8 @@ function startOver() {
   sent.value = null
   type.value = null
   content.value = ''
-  imageUrls.value = []
+  images.value = []
+  imageMessage.value = ''
   fieldErrors.value = {}
 }
 
@@ -196,7 +203,16 @@ function onClosed() {
       </div>
     </div>
 
-    <form v-else :id="formId" class="space-y-5 p-4 sm:p-5" novalidate @submit.prevent="submit">
+    <form
+      v-else
+      :id="formId"
+      class="space-y-5 p-4 sm:p-5"
+      novalidate
+      @submit.prevent="submit"
+      @paste="imageUpload?.onPaste($event)"
+      @dragover="imageUpload?.onDragOver($event)"
+      @drop="imageUpload?.onDrop($event)"
+    >
       <fieldset :disabled="submitting">
         <legend class="mb-1.5 text-xs font-semibold text-slate-600">{{ $t('feedback.form.type') }}</legend>
         <div class="grid grid-cols-3 gap-2">
@@ -232,7 +248,15 @@ function onClosed() {
         </span>
       </label>
 
-      <FeedbackImageLinksInput v-model="imageUrls" :disabled="submitting" :errors="imageErrors" />
+      <FeedbackImageUpload
+        ref="imageUpload"
+        v-model="images"
+        :disabled="submitting"
+        :locked="!loggedIn"
+        :login-to="loginLink"
+        :message="imageMessage"
+        @login="close"
+      />
 
       <div v-if="!loggedIn" class="space-y-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
         <p class="text-xs leading-5 text-amber-800">
@@ -287,7 +311,7 @@ function onClosed() {
           class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <LucideIcon :icon="submitting ? Loader2 : Send" class="size-4" :class="{ 'animate-spin': submitting }" />
-          {{ $t(submitting ? 'feedback.form.submitting' : 'feedback.form.submit') }}
+          {{ $t(waitingForImages ? 'feedback.form.upload.waiting' : submitting ? 'feedback.form.submitting' : 'feedback.form.submit') }}
         </button>
       </div>
     </template>

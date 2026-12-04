@@ -91,7 +91,7 @@ async function uploadOne(item: QueueItem): Promise<string | null> {
   }
   catch (error) {
     item.status = 'failed'
-    item.error = error instanceof ScreenshotFileError
+    item.error = error instanceof ImageFileError
       ? t(`screenshots.upload.errors.${error.reason}`, { min: SCREENSHOT_RULE.minSize.join('×') })
       : t('screenshots.upload.errors.notImage')
     return null
@@ -106,7 +106,7 @@ async function uploadOne(item: QueueItem): Promise<string | null> {
       watermark_profile: choices.watermarkProfile,
       trophy_set_id: game.value?.id ?? null,
     }, {
-      filename: uploadName(item.file.name, blob.type),
+      filename: uploadFileName(item.file.name, blob.type, 'screenshot'),
       onProgress: (fraction) => { item.progress = fraction },
       onSent: () => { item.status = 'processing' },
       signal: controller.value.signal,
@@ -127,12 +127,6 @@ async function uploadOne(item: QueueItem): Promise<string | null> {
     const code = error instanceof ApiError ? error.code : null
     return code === 'SCREENSHOT_QUOTA_EXCEEDED' || code === 'TOO_MANY_REQUESTS' ? item.error : null
   }
-}
-
-/** The original name, with the extension of what is actually sent. */
-function uploadName(name: string, type: string) {
-  const base = name.replace(/\.[^.]+$/, '') || 'screenshot'
-  return `${base}.${type === 'image/jpeg' ? 'jpg' : type.replace('image/', '') || 'webp'}`
 }
 
 function retryFailed() {

@@ -1,4 +1,5 @@
 import type { FeedbackContext, FeedbackStatus, FeedbackType, FeedbackVisibility } from '~/types/feedback'
+import { API_IMAGE_TYPES, type UploadImageRule } from '~/utils/media'
 
 /** The request header that carries a guest author's credential. */
 export const FEEDBACK_TOKEN_HEADER = 'X-Feedback-Token'
@@ -114,28 +115,124 @@ export function feedbackExcerpt(content: string, maxLength = 80): string {
   return plain.length > maxLength ? `${plain.slice(0, maxLength).trimEnd()}…` : plain
 }
 
-export function isHttpsUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname !== ''
-  }
-  catch {
-    return false
-  }
+/**
+ * Feedback screenshots: what the API takes (psray-api `MediaPurpose::Feedback`,
+ * docs/media.md "用途"; change them together). Like game screenshots, a picture
+ * over the limit or longer than 2560 px is scaled down in the browser first, so
+ * a 4K PNG still goes up.
+ */
+export const FEEDBACK_IMAGE_RULE: UploadImageRule = {
+  maxBytes: 8 * 1024 * 1024,
+  maxSide: 2560,
+  minSize: [32, 32],
+  types: API_IMAGE_TYPES,
 }
 
-/** The screenshot links as sent: trimmed, without blank rows or repeats. */
-export function cleanImageUrls(urls: string[]): string[] {
-  return [...new Set(urls.map(url => url.trim()).filter(Boolean))]
-}
+/** Picked files above this are refused before they are decoded (only guards the browser's memory). */
+export const FEEDBACK_IMAGE_SOURCE_MAX_BYTES = 80 * 1024 * 1024
 
-/** The `image_urls.<index>` messages among a form's field errors, by row index. */
-export function imageUrlErrors(fieldErrors: Record<string, string>): Record<number, string> {
+/**
+ * The messages the API gave for the screenshots, by their index in the
+ * `images` that were sent (`images.<index>`, or `images` for the list itself
+ * under `-1`).
+ */
+export function imageFieldErrors(fieldErrors: Record<string, string>): Record<number, string> {
   return Object.fromEntries(
     Object.entries(fieldErrors)
-      .filter(([key]) => key.startsWith('image_urls.'))
-      .map(([key, message]) => [Number(key.slice('image_urls.'.length)), message]),
+      .filter(([key]) => key === 'images' || key.startsWith('images.'))
+      .map(([key, message]) => [key === 'images' ? -1 : Number(key.slice('images.'.length)), message]),
   )
+}
+
+export type FeedbackUploadStatus = 'waiting' | 'preparing' | 'uploading' | 'processing' | 'done' | 'failed'
+
+/**
+ * One screenshot in a feedback form, from the moment it's picked until the
+ * form is sent. Uploading starts right away (`POST /media`); the form sends
+ * the `id`s of the ones that are done.
+ */
+export interface FeedbackUpload {
+  key: number
+  name: string
+  /** Bytes of the picked file. */
+  size: number
+  /** What the row shows: a local object URL, or `url` once restored from a draft. */
+  preview: string
+  status: FeedbackUploadStatus
+  /** Share of the file sent, 0–1, while uploading. */
+  progress: number
+  error: string | null
+  /** The uploaded picture, once done. */
+  id: string | null
+  url: string | null
+  /** Kept for retrying; absent for screenshots restored from a draft. */
+  file?: File
+}
+
+/** The uploaded screenshots' ids, in order: what the form sends as `images`. */
+export function feedbackUploadIds(uploads: FeedbackUpload[]): string[] {
+  return uploads.flatMap(upload => upload.status === 'done' && upload.id ? [upload.id] : [])
+}
+
+/** Whether any screenshot is still on its way up. */
+export function feedbackUploadsBusy(uploads: FeedbackUpload[]): boolean {
+  return uploads.some(upload => upload.status !== 'done' && upload.status !== 'failed')
+}
+
+/**
+ * After the API turned the sent screenshots down: marks each refused one
+ * failed with the API's message (they can be retried when the file is still
+ * at hand) and returns the message about the list as a whole, if any.
+ * `errors` is {@link imageFieldErrors} of the response; indexes count the
+ * uploads that were sent, i.e. the done ones in order.
+ */
+export function rejectFeedbackUploads(uploads: FeedbackUpload[], errors: Record<number, string>): string {
+  uploads.filter(upload => upload.status === 'done' && upload.id).forEach((upload, index) => {
+    const message = errors[index]
+    if (message) Object.assign(upload, { status: 'failed', error: message, id: null, url: null })
+  })
+  return errors[-1] ?? ''
+}
+
+/** A done screenshot as kept in a form draft, so it survives a reload (the API keeps it unattached for 7 days). */
+export interface FeedbackUploadDraft {
+  id: string
+  url: string
+  name: string
+  size: number
+}
+
+export function feedbackUploadDrafts(uploads: FeedbackUpload[]): FeedbackUploadDraft[] {
+  return uploads.flatMap(upload => upload.status === 'done' && upload.id && upload.url
+    ? [{ id: upload.id, url: upload.url, name: upload.name, size: upload.size }]
+    : [])
+}
+
+/** Screenshots back from a draft: well-formed entries only, at most {@link FEEDBACK_MAX_IMAGES}. */
+export function restoreFeedbackUploads(value: unknown, nextKey: () => number): FeedbackUpload[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((entry): entry is FeedbackUploadDraft => !!entry && typeof entry === 'object'
+      && typeof entry.id === 'string' && typeof entry.url === 'string' && /^https?:\/\//.test(entry.url)
+      && typeof entry.name === 'string' && typeof entry.size === 'number')
+    .slice(0, FEEDBACK_MAX_IMAGES)
+    .map(entry => ({
+      key: nextKey(),
+      name: entry.name,
+      size: entry.size,
+      preview: entry.url,
+      status: 'done',
+      progress: 1,
+      error: null,
+      id: entry.id,
+      url: entry.url,
+    }))
+}
+
+let uploadKey = 0
+/** A key for a new {@link FeedbackUpload}, unique in this page. */
+export function nextFeedbackUploadKey(): number {
+  return ++uploadKey
 }
 
 // ── Page context ─────────────────────────────────────────────────────────────

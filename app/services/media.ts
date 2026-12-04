@@ -1,7 +1,8 @@
 /**
  * Image uploads: `POST /media` (psray-api docs/api/media/upload.md). Upload
  * first, then hand the returned `id` to the endpoint that uses the picture
- * (e.g. `PATCH /user/setting` with `banner` / `avatar`). Pictures that are
+ * (e.g. `PATCH /user/setting` with `banner` / `avatar`, a feedback's `images`).
+ * Pictures that are
  * never attached are pruned by the API after a grace period.
  *
  * This goes through XMLHttpRequest rather than `$api`, because fetch can't
@@ -9,13 +10,13 @@
  * throws the same {@link ApiError}s.
  */
 import type { MediaImage } from '~/types/media'
-import type { UserMediaPurpose } from '~/utils/media'
+import type { UploadPurpose } from '~/utils/media'
 import { ApiError } from '~/utils/ApiError'
 
 /** A freshly uploaded picture: always stored locally, so `id` is set. */
 export interface UploadedMedia extends MediaImage {
   id: string
-  purpose: UserMediaPurpose
+  purpose: UploadPurpose
 }
 
 export interface UploadOptions {
@@ -84,7 +85,7 @@ export function useUploadRequest() {
 export function useMediaApi() {
   const send = useUploadRequest()
 
-  function upload(file: Blob, purpose: UserMediaPurpose, options: UploadOptions = {}): Promise<UploadedMedia> {
+  function upload(file: Blob, purpose: UploadPurpose, options: UploadOptions = {}): Promise<UploadedMedia> {
     const body = new FormData()
     body.append('purpose', purpose)
     body.append('file', file, options.filename ?? `${purpose}.${extensionOf(file.type)}`)

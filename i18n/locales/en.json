@@ -1477,10 +1477,30 @@
       "content": "Details",
       "contentPlaceholder": "Which page were you on, what did you do, and what happened? The more specific, the easier it is to fix.",
       "images": "Screenshots",
-      "imagesHint": "Upload them to an image host and paste links that start with https (up to {count}).",
-      "addImage": "Add link",
-      "removeImage": "Remove this link",
-      "imagePlaceholder": "https://…",
+      "upload": {
+        "drop": "Drop, paste or click to add screenshots",
+        "full": "Screenshot limit reached",
+        "hint": "Up to {count}. Large images are scaled down in your browser before uploading.",
+        "locked": "Sign in to attach screenshots.",
+        "tooMany": "Up to {count} screenshots: {extra} weren't added.",
+        "pending": "Some screenshots didn't upload. Retry or remove them, then send again.",
+        "waiting": "Waiting for screenshots…",
+        "failed": "Upload failed. Please retry.",
+        "retry": "Retry",
+        "remove": "Remove",
+        "status": {
+          "waiting": "Waiting",
+          "preparing": "Processing…",
+          "processing": "Processing…",
+          "done": "Uploaded",
+          "failed": "Failed"
+        },
+        "errors": {
+          "notImage": "Not an image, or a format your browser can't read.",
+          "tooLarge": "Too large: still over 8 MB after scaling down.",
+          "tooSmall": "Too small."
+        }
+      },
       "guestName": "Nickname (optional)",
       "guestNamePlaceholder": "Shown as “Guest” if left empty",
       "guestNotice": "You're not signed in. Feedback from guests is published after a review, and you won't get an email when we reply.",
@@ -1501,7 +1521,6 @@
         "contentRequired": "Enter the details.",
         "contentShort": "Write at least {min} characters.",
         "contentLong": "Use at most {max} characters.",
-        "imageUrl": "Enter a link that starts with https.",
         "guestName": "Use at most {max} characters for the nickname."
       }
     },

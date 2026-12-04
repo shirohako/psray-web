@@ -1477,10 +1477,30 @@
       "content": "內容",
       "contentPlaceholder": "在哪個頁面、做了什麼、發生了什麼——寫得越具體，越容易找出問題。",
       "images": "截圖",
-      "imagesHint": "先上傳到圖床，再貼上以 https 開頭的圖片連結（最多 {count} 張）。",
-      "addImage": "新增連結",
-      "removeImage": "刪除這個連結",
-      "imagePlaceholder": "https://…",
+      "upload": {
+        "drop": "拖入、貼上或點擊新增截圖",
+        "full": "截圖已達上限",
+        "hint": "最多 {count} 張。太大的圖會先在瀏覽器裡縮小再上傳。",
+        "locked": "登入後可以附截圖。",
+        "tooMany": "最多 {count} 張，多出的 {extra} 張沒有加入。",
+        "pending": "有截圖沒傳上去，重試或移除後再送出。",
+        "waiting": "等待截圖上傳…",
+        "failed": "上傳失敗，請重試。",
+        "retry": "重試",
+        "remove": "移除",
+        "status": {
+          "waiting": "等待上傳",
+          "preparing": "處理中…",
+          "processing": "處理中…",
+          "done": "已上傳",
+          "failed": "上傳失敗"
+        },
+        "errors": {
+          "notImage": "不是圖片，或瀏覽器讀不了這個格式。",
+          "tooLarge": "圖片太大，縮小後仍超過 8 MB。",
+          "tooSmall": "圖片太小。"
+        }
+      },
       "guestName": "暱稱（選填）",
       "guestNamePlaceholder": "未填寫時顯示為「訪客」",
       "guestNotice": "你尚未登入。訪客的回饋需經管理員審核後才會公開，也收不到回覆的郵件通知。",
@@ -1501,7 +1521,6 @@
         "contentRequired": "請填寫內容。",
         "contentShort": "至少填寫 {min} 個字。",
         "contentLong": "不能超過 {max} 個字。",
-        "imageUrl": "請填寫以 https 開頭的連結。",
         "guestName": "暱稱不能超過 {max} 個字。"
       }
     },

@@ -80,7 +80,8 @@ export interface FeedbackContext {
 export interface CreateFeedbackPayload {
   type: FeedbackType
   content: string
-  image_urls?: string[]
+  /** Ids of screenshots uploaded first (`POST /media`, purpose `feedback`); signed-in authors only. */
+  images?: string[]
   /** Ignored for signed-in authors. */
   guest_name?: string
   context?: FeedbackContext
@@ -88,5 +89,6 @@ export interface CreateFeedbackPayload {
 
 export interface FeedbackReplyPayload {
   content: string
-  image_urls?: string[]
+  /** Ids of uploaded screenshots, as in {@link CreateFeedbackPayload}. */
+  images?: string[]
 }

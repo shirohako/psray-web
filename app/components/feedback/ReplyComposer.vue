@@ -4,7 +4,11 @@ import { useFeedbackApi } from '~/services/feedback'
 import type { FeedbackDetail } from '~/types/feedback'
 import { ApiError } from '~/utils/ApiError'
 
-/** The author's follow-up box under their own feedback. Emits the updated thread. */
+/**
+ * The author's follow-up box under their own feedback. Emits the updated thread.
+ * Signed-in authors can attach screenshots; a guest's feedback takes none (the
+ * API only takes screenshots from signed-in authors).
+ */
 const props = defineProps<{
   feedbackId: number
   /** A guest author's credential; signed-in authors go by their session. */
@@ -18,34 +22,43 @@ const api = useFeedbackApi()
 const errorText = useApiErrorText()
 
 const content = ref('')
-const imageUrls = ref<string[]>([])
+const images = ref<FeedbackUpload[]>([])
+const imageUpload = ref<{ whenIdle: () => Promise<void>, onPaste: (e: ClipboardEvent) => void, onDragOver: (e: DragEvent) => void, onDrop: (e: DragEvent) => void } | null>(null)
+const imageMessage = ref('')
 const sending = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
-const imageErrors = computed(() => imageUrlErrors(fieldErrors.value))
+const waitingForImages = computed(() => sending.value && feedbackUploadsBusy(images.value))
 
 async function send() {
   if (sending.value) return
-  imageUrls.value = cleanImageUrls(imageUrls.value)
+  imageMessage.value = ''
   const errors: Record<string, string> = {}
   const text = content.value.trim()
   if (!text) errors.content = t('feedback.form.errors.contentRequired')
   else if (text.length > FEEDBACK_CONTENT_MAX) errors.content = t('feedback.form.errors.contentLong', { max: FEEDBACK_CONTENT_MAX })
-  imageUrls.value.forEach((url, index) => {
-    if (!isHttpsUrl(url)) errors[`image_urls.${index}`] = t('feedback.form.errors.imageUrl')
-  })
   fieldErrors.value = errors
   if (Object.keys(errors).length) return
 
   sending.value = true
+  await imageUpload.value?.whenIdle()
+  if (images.value.some(image => image.status === 'failed')) {
+    imageMessage.value = t('feedback.form.upload.pending')
+    sending.value = false
+    return
+  }
   try {
-    const feedback = await api.reply(props.feedbackId, { content: text, image_urls: imageUrls.value }, props.guestToken)
+    const ids = props.guestToken ? [] : feedbackUploadIds(images.value)
+    const feedback = await api.reply(props.feedbackId, { content: text, images: ids.length ? ids : undefined }, props.guestToken)
     content.value = ''
-    imageUrls.value = []
+    images.value = []
     emit('replied', feedback)
     toast.success({ title: t('feedback.detail.followUp.sent') })
   }
   catch (error) {
-    if (error instanceof ApiError && error.isValidation) fieldErrors.value = error.fieldErrors()
+    if (error instanceof ApiError && error.isValidation) {
+      fieldErrors.value = error.fieldErrors()
+      imageMessage.value = rejectFeedbackUploads(images.value, imageFieldErrors(fieldErrors.value))
+    }
     toast.error({ title: t('feedback.detail.followUp.failed'), description: errorText(error) })
   }
   finally {
@@ -55,7 +68,14 @@ async function send() {
 </script>
 
 <template>
-  <form class="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5" novalidate @submit.prevent="send">
+  <form
+    class="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+    novalidate
+    @submit.prevent="send"
+    @paste="imageUpload?.onPaste($event)"
+    @dragover="imageUpload?.onDragOver($event)"
+    @drop="imageUpload?.onDrop($event)"
+  >
     <div>
       <h2 class="text-sm font-semibold text-slate-900">{{ $t('feedback.detail.followUp.title') }}</h2>
       <p class="mt-1 text-xs text-slate-500">{{ $t('feedback.detail.followUp.hint') }}</p>
@@ -79,7 +99,7 @@ async function send() {
       </span>
     </label>
 
-    <FeedbackImageLinksInput v-model="imageUrls" :disabled="sending" :errors="imageErrors" />
+    <FeedbackImageUpload v-if="!guestToken" ref="imageUpload" v-model="images" compact :disabled="sending" :message="imageMessage" />
 
     <div class="flex justify-end">
       <button
@@ -88,7 +108,7 @@ async function send() {
         class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <LucideIcon :icon="sending ? Loader2 : Send" class="size-4" :class="{ 'animate-spin': sending }" />
-        {{ $t(sending ? 'feedback.detail.followUp.sending' : 'feedback.detail.followUp.send') }}
+        {{ $t(waitingForImages ? 'feedback.form.upload.waiting' : sending ? 'feedback.detail.followUp.sending' : 'feedback.detail.followUp.send') }}
       </button>
     </div>
   </form>

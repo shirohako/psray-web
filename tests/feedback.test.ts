@@ -1,19 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cleanImageUrls,
   collectFeedbackContext,
   feedbackExcerpt,
   feedbackRouteQuery,
+  feedbackUploadDrafts,
+  feedbackUploadIds,
+  feedbackUploadsBusy,
+  type FeedbackUpload,
   forgetGuestFeedback,
   guestFeedbackToken,
-  imageUrlErrors,
-  isHttpsUrl,
+  imageFieldErrors,
   linkifyText,
   parseFeedbackQuery,
   readGuestFeedback,
+  rejectFeedbackUploads,
   rememberGuestFeedback,
+  restoreFeedbackUploads,
   sanitizePageUrl,
 } from '~/utils/feedback'
+
+function upload(key: number, fields: Partial<FeedbackUpload> = {}): FeedbackUpload {
+  return { key, name: `shot-${key}.png`, size: 1000 * key, preview: `blob:${key}`, status: 'done', progress: 1, error: null, id: `media-${key}`, url: `https://api.psray.net/media/${key}.webp`, ...fields }
+}
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
@@ -68,23 +76,36 @@ describe('Feedback text', () => {
     expect(feedbackExcerpt('x'.repeat(100), 10)).toBe(`${'x'.repeat(10)}…`)
   })
 
-  it('accepts only https image links', () => {
-    expect(isHttpsUrl('https://i.example.com/a.png')).toBe(true)
-    expect(isHttpsUrl('http://i.example.com/a.png')).toBe(false)
-    expect(isHttpsUrl('data:image/png;base64,AAAA')).toBe(false)
-    expect(isHttpsUrl('not a url')).toBe(false)
+  it('picks the screenshot errors out of the field errors, by index sent, the list itself under -1', () => {
+    expect(imageFieldErrors({ 'content': 'Too short', 'images.0': 'Not found', 'images.2': 'Used elsewhere', 'images': 'Too many' }))
+      .toEqual({ 0: 'Not found', 2: 'Used elsewhere', [-1]: 'Too many' })
+    expect(imageFieldErrors({ content: 'Too short' })).toEqual({})
+  })
+})
+
+describe('Feedback screenshots', () => {
+  it('sends the ids of the uploaded ones, in order, and waits while any is going up', () => {
+    const uploads = [upload(1), upload(2, { status: 'uploading', id: null }), upload(3, { status: 'failed', id: null }), upload(4)]
+    expect(feedbackUploadIds(uploads)).toEqual(['media-1', 'media-4'])
+    expect(feedbackUploadsBusy(uploads)).toBe(true)
+    expect(feedbackUploadsBusy([upload(1), upload(3, { status: 'failed', id: null })])).toBe(false)
   })
 
-  it('tidies the screenshot links: trimmed, no blank rows, no repeats', () => {
-    expect(cleanImageUrls([' https://i.example.com/a.png ', '', '  ', 'https://i.example.com/b.png', 'https://i.example.com/a.png']))
-      .toEqual(['https://i.example.com/a.png', 'https://i.example.com/b.png'])
-    expect(cleanImageUrls([])).toEqual([])
+  it('marks the ones the API refused, counting only what was sent', () => {
+    const uploads = [upload(1), upload(2, { status: 'failed', id: null }), upload(3)]
+    expect(rejectFeedbackUploads(uploads, { 1: 'Not found', [-1]: 'Too many' })).toBe('Too many')
+    expect(uploads.map(entry => [entry.status, entry.error])).toEqual([['done', null], ['failed', null], ['failed', 'Not found']])
+    expect(uploads[2]!.id).toBeNull()
   })
 
-  it('picks the screenshot link errors out of the field errors, by row', () => {
-    expect(imageUrlErrors({ 'content': 'Too short', 'image_urls.0': 'Bad link', 'image_urls.2': 'Not https' }))
-      .toEqual({ 0: 'Bad link', 2: 'Not https' })
-    expect(imageUrlErrors({ content: 'Too short' })).toEqual({})
+  it('keeps uploaded ones in the draft and brings them back, dropping anything malformed', () => {
+    const drafts = feedbackUploadDrafts([upload(1), upload(2, { status: 'uploading', id: null, url: null })])
+    expect(drafts).toEqual([{ id: 'media-1', url: 'https://api.psray.net/media/1.webp', name: 'shot-1.png', size: 1000 }])
+
+    let key = 10
+    const restored = restoreFeedbackUploads([...drafts, { id: 'x', url: 'javascript:alert(1)', name: 'bad', size: 1 }, 'junk'], () => key++)
+    expect(restored).toEqual([{ key: 10, name: 'shot-1.png', size: 1000, preview: 'https://api.psray.net/media/1.webp', status: 'done', progress: 1, error: null, id: 'media-1', url: 'https://api.psray.net/media/1.webp' }])
+    expect(restoreFeedbackUploads('nope', () => key++)).toEqual([])
   })
 })
 

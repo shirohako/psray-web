@@ -177,8 +177,7 @@ export function adminLanguageName(code: string | null | undefined): string {
 
 /**
  * An icon URL the API accepts: `https://` and at most 255 characters (the
- * `icon_url` column). Named apart from feedback's `isHttpsUrl`, which Nuxt
- * auto-imports under that name.
+ * `icon_url` column).
  */
 export const isValidIconUrl = (value: string) => /^https:\/\/\S+$/.test(value.trim()) && value.trim().length <= 255
 

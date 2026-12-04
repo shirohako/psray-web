@@ -14,6 +14,9 @@
 
 export type UserMediaPurpose = 'avatar' | 'banner'
 
+/** Every purpose a user can send to `POST /media`: the cropped ones, and feedback screenshots (kept as they are). */
+export type UploadPurpose = UserMediaPurpose | 'feedback'
+
 export interface MediaRule {
   /** Width : height the picture is cropped to. */
   aspect: [number, number]
@@ -242,4 +245,91 @@ export async function encodeCrop(canvas: HTMLCanvasElement, maxBytes: number): P
 export function formatFileSize(bytes: number): string {
   if (bytes >= MB) return `${(bytes / MB).toFixed(1)} MB`
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+// ── Pictures kept at their own ratio (screenshots, feedback) ────────────────
+
+/**
+ * What the API takes for a purpose that keeps the picture's ratio and only
+ * scales its long side down. The browser redraws anything outside it first.
+ */
+export interface UploadImageRule {
+  /** The API's limit on an uploaded file. */
+  maxBytes: number
+  /** Long side the API scales down to. */
+  maxSide: number
+  /** Smallest picture the API takes, [width, height]. */
+  minSize: [number, number]
+  /** What the API decodes itself; anything else is converted in the browser. */
+  types: readonly string[]
+}
+
+/** The formats the API decodes itself. */
+export const API_IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+
+export type ImagePrepareError = 'notImage' | 'tooLarge' | 'tooSmall'
+
+/** Why a picked file can't be uploaded; `reason` picks the message. */
+export class ImageFileError extends Error {
+  constructor(public readonly reason: ImagePrepareError) {
+    super(reason)
+  }
+}
+
+/**
+ * Whether a picture goes up as it is or is redrawn in the browser first:
+ * redrawn when the API couldn't read the format, the file is over its limit,
+ * or the API would scale it down anyway.
+ */
+export function imageNeedsRedraw(file: { type: string, size: number }, width: number, height: number, rule: UploadImageRule): boolean {
+  return !rule.types.includes(file.type) || file.size > rule.maxBytes || Math.max(width, height) > rule.maxSide
+}
+
+/** The size a picture is redrawn at: long side at most `maxSide`, never enlarged. */
+export function fitLongSide(width: number, height: number, maxSide: number): { width: number, height: number } {
+  const scale = Math.min(1, maxSide / Math.max(width, height))
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+}
+
+/**
+ * The blob to upload for a picked file, or an {@link ImageFileError}. Small
+ * enough pictures in a format the API reads go up untouched, so they are only
+ * encoded once. Files over `sourceMaxBytes` are refused before decoding, to
+ * spare the browser's memory.
+ */
+export async function prepareImageUpload(file: File, rule: UploadImageRule, sourceMaxBytes: number): Promise<Blob> {
+  if (file.size > sourceMaxBytes) throw new ImageFileError('tooLarge')
+
+  let loaded: Awaited<ReturnType<typeof loadImageFile>>
+  try {
+    loaded = await loadImageFile(file)
+  }
+  catch {
+    throw new ImageFileError('notImage')
+  }
+  const { image, url } = loaded
+  try {
+    const { naturalWidth: width, naturalHeight: height } = image
+    const [minWidth, minHeight] = rule.minSize
+    if (width < minWidth || height < minHeight) throw new ImageFileError('tooSmall')
+    if (!imageNeedsRedraw(file, width, height, rule)) return file
+
+    const size = fitLongSide(width, height, rule.maxSide)
+    const canvas = drawCrop(image, { x: 0, y: 0, width, height }, size.width, size.height)
+    try {
+      return await encodeCrop(canvas, rule.maxBytes)
+    }
+    catch {
+      throw new ImageFileError('tooLarge')
+    }
+  }
+  finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+/** The original file name, with the extension of what is actually sent. */
+export function uploadFileName(name: string, type: string, fallback: string): string {
+  const base = name.replace(/\.[^.]+$/, '') || fallback
+  return `${base}.${type === 'image/jpeg' ? 'jpg' : type.replace('image/', '') || 'webp'}`
 }
