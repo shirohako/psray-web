@@ -42,14 +42,30 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
         {{ game.localized_name }}
       </h3>
       <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span
-          v-for="platform in game.platform"
-          :key="platform"
-          class="rounded px-1.5 py-0.5 text-[9px] font-bold leading-3"
-          :class="platformBadgeClass(platform)"
-        >
-          {{ platformLabel(platform) }}
+        <!-- A regional variant: the store region joins the platform badges, reading as "PS5 | NA". -->
+        <span v-if="game.region" class="inline-flex overflow-hidden rounded ring-1 ring-slate-300">
+          <span
+            v-for="platform in game.platform"
+            :key="platform"
+            class="px-1.5 py-0.5 text-[9px] font-bold leading-3"
+            :class="platformBadgeClass(platform)"
+          >
+            {{ platformLabel(platform) }}
+          </span>
+          <span class="bg-white px-1.5 py-0.5 text-[9px] font-bold leading-3 tracking-wide text-slate-700" :title="$t('library.region')">
+            <span class="sr-only">{{ $t('library.region') }}</span>{{ game.region }}
+          </span>
         </span>
+        <template v-else>
+          <span
+            v-for="platform in game.platform"
+            :key="platform"
+            class="rounded px-1.5 py-0.5 text-[9px] font-bold leading-3"
+            :class="platformBadgeClass(platform)"
+          >
+            {{ platformLabel(platform) }}
+          </span>
+        </template>
         <span class="text-[10px] text-slate-400">#{{ game.id }}</span>
         <span class="text-[10px] text-slate-400">{{ game.np_communication_id }}</span>
       </div>
@@ -78,14 +94,41 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
             <span class="text-slate-600">{{ game.defined_trophies[kind.key] }}</span>
           </span>
         </div>
-        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-slate-400">
+        <div class="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-400">
           <span>{{ $t('library.trophyCount', { count: totalDefined(game.defined_trophies) }) }}</span>
+          <span aria-hidden="true">·</span>
           <Tooltip :content="$t('library.difficultHint')" placement="top">
             <span class="inline-flex items-center gap-1">
               {{ $t('library.difficultCount', { count: game.difficult_trophy_count }) }}
               <span class="sr-only">— {{ $t('library.difficultHint') }}</span>
             </span>
           </Tooltip>
+        </div>
+
+        <!-- Completion rate in green; the platinum rate, when it differs, as the paler bar behind it. -->
+        <div class="entry-meter mt-1.5 tabular-nums">
+          <div class="relative h-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+            <span
+              v-if="showPlatinumComparison"
+              class="absolute inset-y-0 left-0 rounded-full bg-cyan-200"
+              :style="{ width: `${game.platinum_rate}%` }"
+            />
+            <span class="absolute inset-y-0 left-0 rounded-full bg-emerald-500" :style="{ width: `${game.completion_rate ?? 0}%` }" />
+          </div>
+          <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 whitespace-nowrap text-[10px] text-slate-400">
+            <span class="inline-flex items-center gap-1" :title="t('library.completionRate')">
+              <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span class="sr-only">{{ t('library.completionRate') }}</span>
+              <span aria-hidden="true">{{ $t('library.completedLabel') }}</span>
+              <span class="font-semibold text-slate-600">{{ rate(game.completion_rate) }}</span>
+            </span>
+            <span v-if="showPlatinumComparison" class="inline-flex items-center gap-1" :title="t('library.platinumRate')">
+              <span class="size-1.5 rounded-full bg-cyan-300" aria-hidden="true" />
+              <span class="sr-only">{{ t('library.platinumRate') }}</span>
+              <span aria-hidden="true">{{ $t('library.platinumLabel') }}</span>
+              <span class="font-semibold text-slate-600">{{ rate(game.platinum_rate) }}</span>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -102,31 +145,6 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
         <span v-if="showPlatinumComparison" class="mt-1 flex items-center gap-1 text-[10px] text-slate-400">
           <LucideIcon :icon="Award" class="size-2.5 shrink-0 text-violet-500" /><span class="shrink-0">{{ $t('library.platinumLabel') }}</span><span class="entry-players-value">{{ fmt(game.platinum_achievers) }}</span>
         </span>
-      </div>
-
-      <div class="entry-rates tabular-nums">
-        <div
-          v-if="showPlatinumComparison"
-          class="flex items-center justify-center gap-1.5 whitespace-nowrap text-[10px] text-slate-400"
-          :title="t('library.platinumRate')"
-          :aria-label="`${t('library.platinumRate')} ${rate(game.platinum_rate)}`"
-        >
-          <LucideIcon :icon="Award" class="size-3 shrink-0 text-cyan-500" />
-          <span class="shrink-0 text-[10px] text-slate-400">{{ $t('library.platinumLabel') }}</span>
-          <span class="shrink-0">
-            {{ rate(game.platinum_rate) }}
-          </span>
-        </div>
-        <div
-          class="flex items-center justify-center gap-1.5 whitespace-nowrap text-[10px] text-slate-400"
-          :class="{ 'mt-1': showPlatinumComparison }"
-          :title="t('library.completionRate')"
-          :aria-label="`${t('library.completionRate')} ${rate(game.completion_rate)}`"
-        >
-          <LucideIcon :icon="CheckCircle2" class="size-3 shrink-0 text-emerald-500" />
-          <span class="shrink-0">{{ $t('library.completedLabel') }}</span>
-          <span class="shrink-0">{{ rate(game.completion_rate) }}</span>
-        </div>
       </div>
 
       <div v-if="showReferenceTimes" class="entry-times tabular-nums">
@@ -169,14 +187,14 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
 
 @media (min-width: 768px) {
   .library-entry:not(.is-card) {
-    grid-template-columns: 96px minmax(160px, 1fr) 148px 100px 120px 166px 12px;
+    grid-template-columns: 96px minmax(160px, 1fr) 196px 100px 166px 12px;
     column-gap: 12px;
     padding: 11px 16px;
     min-height: 102px;
     align-items: center;
   }
   .library-entry:not(.is-card).no-reference-times {
-    grid-template-columns: 96px minmax(160px, 1fr) 148px 100px 120px 12px;
+    grid-template-columns: 96px minmax(160px, 1fr) 196px 100px 12px;
   }
   .library-entry:not(.is-card) .entry-art { width: 96px; height: 64px; grid-column: auto; }
   .library-entry:not(.is-card) .entry-name { grid-column: auto; }
@@ -218,19 +236,16 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-.is-card .entry-trophies > div:last-child { margin-top: 0; }
-.is-card .entry-players,
-.is-card .entry-rates {
+.is-card .entry-trophies > div:nth-child(2) { margin-top: 0; }
+.is-card .entry-meter { flex-basis: 100%; margin-top: 2px; }
+.is-card .entry-players {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 5px 12px;
 }
 .is-card .entry-players { padding-top: 8px; }
-.is-card .entry-rates { padding-top: 6px; }
-.is-card .entry-players > span,
-.is-card .entry-rates > div { margin-top: 0; }
-.is-card .entry-rates > div { justify-content: flex-start; }
+.is-card .entry-players > span { margin-top: 0; }
 .is-card .entry-times {
   margin-top: 9px;
   border-top: 1px dashed var(--color-slate-200);
@@ -260,19 +275,16 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
     border-top: 1px solid var(--color-slate-100);
     padding-top: 8px;
   }
-  .library-entry:not(.is-card) .entry-trophies > div:last-child { margin-top: 0; }
-  .library-entry:not(.is-card) .entry-players,
-  .library-entry:not(.is-card) .entry-rates {
+  .library-entry:not(.is-card) .entry-trophies > div:nth-child(2) { margin-top: 0; }
+  .library-entry:not(.is-card) .entry-meter { flex-basis: 100%; margin-top: 2px; }
+  .library-entry:not(.is-card) .entry-players {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 5px 12px;
   }
   .library-entry:not(.is-card) .entry-players { padding-top: 7px; }
-  .library-entry:not(.is-card) .entry-rates { padding-top: 5px; }
-  .library-entry:not(.is-card) .entry-players > span,
-  .library-entry:not(.is-card) .entry-rates > div { margin-top: 0; }
-  .library-entry:not(.is-card) .entry-rates > div { justify-content: flex-start; }
+  .library-entry:not(.is-card) .entry-players > span { margin-top: 0; }
   .library-entry:not(.is-card) .entry-times {
     grid-column: auto;
     margin-top: 8px;
@@ -287,13 +299,11 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
     grid-template-columns: minmax(0, 1fr) minmax(166px, 0.9fr);
     grid-template-areas:
       'trophies trophies'
-      'players times'
-      'rates times';
+      'players times';
     column-gap: 18px;
   }
   .is-card .entry-trophies { grid-area: trophies; }
-  .is-card .entry-players { grid-area: players; align-self: end; }
-  .is-card .entry-rates { grid-area: rates; align-self: start; }
+  .is-card .entry-players { grid-area: players; align-self: start; }
   .is-card .entry-times {
     grid-area: times;
     align-self: stretch;
@@ -307,8 +317,7 @@ const createdDate = computed(() => props.game.created_at?.slice(0, 10) ?? null)
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'trophies'
-      'players'
-      'rates';
+      'players';
   }
 }
 

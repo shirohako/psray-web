@@ -19,9 +19,8 @@ defineProps<{
     aria-hidden="true"
   >
     <span class="col-span-2">{{ nameLabel ?? $t('library.game') }}</span>
-    <span>{{ $t('library.trophies') }}</span>
+    <span>{{ $t('library.trophiesAndRates') }}</span>
     <span class="text-right">{{ $t('library.players') }}</span>
-    <span class="text-center">{{ $t('library.progress') }}</span>
     <span v-if="showReferenceTimes">{{ $t('library.completionTime') }}</span>
     <span />
   </div>
@@ -32,12 +31,12 @@ defineProps<{
 @media (min-width: 768px) {
   .list-head {
     display: grid;
-    grid-template-columns: 96px minmax(160px, 1fr) 148px 100px 120px 166px 12px;
+    grid-template-columns: 96px minmax(160px, 1fr) 196px 100px 166px 12px;
     column-gap: 12px;
     padding: 7px 16px;
   }
   .list-head.no-reference-times {
-    grid-template-columns: 96px minmax(160px, 1fr) 148px 100px 120px 12px;
+    grid-template-columns: 96px minmax(160px, 1fr) 196px 100px 12px;
   }
 }
 </style>

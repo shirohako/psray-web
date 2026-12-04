@@ -55,11 +55,10 @@ export interface SeriesBrowseMeta {
 
 export type SeriesSort = 'popular' | 'recent' | 'name'
 
-/** A trophy set inside a stage: the trophy browser's list item plus region and game. */
+/** A trophy set inside a stage: the trophy browser's list item plus its game. */
 export interface SeriesEntry extends Pick<TrophyBrowseItem,
   'id' | 'np_communication_id' | 'name' | 'localized_name' | 'display_language' | 'default_language'
-  | 'platform' | 'icon_url' | 'defined_trophies' | 'owners' | 'completed_players' | 'platinum_rate' | 'completion_rate'> {
-  region: string | null
+  | 'platform' | 'region' | 'icon_url' | 'defined_trophies' | 'owners' | 'completed_players' | 'platinum_rate' | 'completion_rate'> {
   game_id: number | null
 }
 

@@ -51,15 +51,14 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
           </div>
         </div>
         <div class="trophy-count skeleton skeleton-soft h-2.5 w-24 rounded" />
+        <div class="trophy-meter">
+          <div class="skeleton skeleton-soft h-1 w-full rounded-full" />
+          <div class="skeleton skeleton-soft mt-1.5 h-2.5 w-20 rounded" />
+        </div>
       </div>
 
       <div class="entry-players">
         <div v-for="width in PLAYER_WIDTHS" :key="width" class="skeleton skeleton-soft h-2.5 rounded" :style="{ width }" />
-      </div>
-
-      <div class="entry-rates">
-        <div class="skeleton skeleton-soft h-2.5 w-20 rounded" />
-        <div class="skeleton skeleton-soft h-2.5 w-16 rounded" />
       </div>
 
       <div v-if="showReferenceTimes" class="entry-times">
@@ -95,8 +94,8 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
   border-top: 1px solid var(--color-slate-100);
   padding-top: 8px;
 }
-.entry-players,
-.entry-rates {
+.trophy-meter { flex-basis: 100%; }
+.entry-players {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -104,7 +103,6 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
 }
 .entry-players > div { max-width: 4.5rem; }
 .entry-players { padding-top: 7px; }
-.entry-rates { padding-top: 5px; }
 .entry-times {
   margin-top: 8px;
   border-top: 1px dashed var(--color-slate-200);
@@ -115,14 +113,14 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
 /* Wider screens (list view): one row on the same columns as the list head. */
 @media (min-width: 768px) {
   .skeleton-entry:not(.is-card) {
-    grid-template-columns: 96px minmax(160px, 1fr) 148px 100px 120px 166px 12px;
+    grid-template-columns: 96px minmax(160px, 1fr) 196px 100px 166px 12px;
     column-gap: 12px;
     padding: 11px 16px;
     min-height: 102px;
     align-items: center;
   }
   .skeleton-entry:not(.is-card).no-reference-times {
-    grid-template-columns: 96px minmax(160px, 1fr) 148px 100px 120px 12px;
+    grid-template-columns: 96px minmax(160px, 1fr) 196px 100px 12px;
   }
   .skeleton-entry:not(.is-card) .entry-art { width: 96px; height: 64px; }
   .skeleton-entry:not(.is-card) .entry-measures { display: contents; }
@@ -132,16 +130,15 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
     border-top: 0;
     padding-top: 0;
   }
-  .skeleton-entry:not(.is-card) .trophy-count { margin-top: 8px; }
-  .skeleton-entry:not(.is-card) .entry-players,
-  .skeleton-entry:not(.is-card) .entry-rates {
+  .skeleton-entry:not(.is-card) .trophy-count,
+  .skeleton-entry:not(.is-card) .trophy-meter { margin-top: 8px; }
+  .skeleton-entry:not(.is-card) .entry-players {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
     padding-top: 0;
   }
   .skeleton-entry:not(.is-card) .entry-players > div { max-width: none; }
-  .skeleton-entry:not(.is-card) .entry-rates { align-items: center; }
   .skeleton-entry:not(.is-card) .entry-times {
     margin-top: 0;
     border-top: 0;
@@ -163,7 +160,6 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
 .is-card .entry-art { width: 76px; height: 64px; }
 .is-card .entry-trophies { margin-top: 0; padding-top: 9px; }
 .is-card .entry-players { padding-top: 8px; }
-.is-card .entry-rates { padding-top: 6px; }
 .is-card .entry-times { margin-top: 9px; padding-top: 8px; }
 
 @media (min-width: 1024px) {
@@ -172,13 +168,11 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
     grid-template-columns: minmax(0, 1fr) minmax(166px, 0.9fr);
     grid-template-areas:
       'trophies trophies'
-      'players times'
-      'rates times';
+      'players times';
     column-gap: 18px;
   }
   .is-card .entry-trophies { grid-area: trophies; }
-  .is-card .entry-players { grid-area: players; align-self: end; }
-  .is-card .entry-rates { grid-area: rates; align-self: start; }
+  .is-card .entry-players { grid-area: players; align-self: start; }
   .is-card .entry-times {
     grid-area: times;
     align-self: stretch;
@@ -192,8 +186,7 @@ const delay = computed(() => ({ animationDelay: `${120 + props.index * 40}ms` })
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'trophies'
-      'players'
-      'rates';
+      'players';
   }
 }
 </style>

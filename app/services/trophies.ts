@@ -98,6 +98,8 @@ export interface TrophyBrowseItem {
   display_language: string
   available_languages: AvailableLanguage[]
   platform: string[]
+  /** Store region label (`EU`, `NA`, `JP`, `AS`…; not a country code), `null` when unknown. */
+  region: string | null
   icon_url: string
   defined_trophies: DefinedTrophies
   owners: number
