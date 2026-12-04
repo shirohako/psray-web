@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   parseSaveTransferQuery,
   SAVE_TRANSFER_PAGE_SIZE,
-  saveTransferPageOf,
+  saveTransferApiQuery,
+  saveTransferListPath,
   saveTransferQueryString,
 } from '~/utils/saveTransfer'
 
@@ -26,11 +27,13 @@ describe('save transfer URL state', () => {
     expect(Object.keys(saveTransferQueryString(state)).at(-1)).toBe('page')
     expect(saveTransferQueryString({ ...state, page: 1 })).toEqual({ q: 'ff', tier: 'all' })
   })
+})
 
-  it('finds the page a game is on', () => {
-    expect(saveTransferPageOf(0)).toBe(1)
-    expect(saveTransferPageOf(SAVE_TRANSFER_PAGE_SIZE - 1)).toBe(1)
-    expect(saveTransferPageOf(SAVE_TRANSFER_PAGE_SIZE)).toBe(2)
-    expect(saveTransferPageOf(-1)).toBe(1)
+describe('save transfer list request', () => {
+  it('sends the page size and only the filters that are set', () => {
+    expect(saveTransferListPath(parseSaveTransferQuery({}))).toBe(`/save-transfers?page=1&per_page=${SAVE_TRANSFER_PAGE_SIZE}&tier=instant`)
+    expect(saveTransferListPath(parseSaveTransferQuery({ tier: 'all', page: '3' }))).toBe(`/save-transfers?page=3&per_page=${SAVE_TRANSFER_PAGE_SIZE}`)
+    expect(saveTransferApiQuery(parseSaveTransferQuery({ q: 'ff 7', dir: 'both', tier: 'partial', sort: 'name' })))
+      .toEqual({ per_page: SAVE_TRANSFER_PAGE_SIZE, q: 'ff 7', dir: 'both', tier: 'partial', sort: 'name' })
   })
 })

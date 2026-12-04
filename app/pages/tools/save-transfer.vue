@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { ArrowRightLeft, ChevronRight, Search, X } from 'lucide'
-import { useSaveTransfers, type SaveTransferTier } from '~/services/saveTransfers'
-import type { SaveTransferQuery, SaveTransferRow, SaveTransferSort } from '~/utils/saveTransfer'
+import { useSaveTransfers, type SaveTransferEntry, type SaveTransferListMeta, type SaveTransferTier } from '~/services/saveTransfers'
+import type { SaveTransferQuery, SaveTransferSort } from '~/utils/saveTransfer'
 
 /**
  * "Carry your save over": games whose PS4 and PS5 lists are separate, where a
- * save from one version makes the other's trophies pop. The whole list comes
- * server-rendered (a few hundred games); searching, filtering and paging
- * ({@link SAVE_TRANSFER_PAGE_SIZE} cards a page) happen in the browser and are
- * mirrored in the URL (`?q=&dir=&tier=&sort=&page=`), so a view can be shared.
- * It opens on the instant tier (`?tier=all` for every tier).
+ * save from one version makes the other's trophies pop. The API searches,
+ * filters, sorts and pages the list ({@link SAVE_TRANSFER_PAGE_SIZE} games a
+ * page); the view lives in the URL (`?q=&dir=&tier=&sort=&page=`), so it can
+ * be shared and Back/Forward restore it. It opens on the instant tier
+ * (`?tier=all` for every tier).
  * Play Check links here as `#st-{id}` for the games it doesn't score because of
- * this; the page turns to that game, switching to its tier if the filters hide it.
+ * this; the page asks the API where that game is and turns there.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -19,16 +19,29 @@ const router = useRouter()
 const saveTransfers = useSaveTransfers()
 
 const state = computed(() => parseSaveTransferQuery(route.query))
+const page = computed(() => state.value.page)
 
-// Kept slim (`toSaveTransferRow`): the whole list travels in the page payload.
-// Names are localized, so a language change fetches again.
-const { acceptLanguage } = usePreferences()
-const { data: list, status, refresh } = await useAsyncData('save-transfers', async () => {
-  const { data } = await saveTransfers.list()
-  return { rows: data.map(toSaveTransferRow) }
-}, { watch: [acceptLanguage] })
-const entries = computed<SaveTransferRow[]>(() => list.value?.rows ?? [])
-const haystacks = computed(() => new Map(entries.value.map(entry => [entry.id, saveTransferHaystack(entry)])))
+// `lazy` lets client-side navigation show the page at once; the server still
+// waits. A new view keeps the last page on screen (dimmed) until it arrives.
+const { data: response, status, error, refresh } = await useApiFetchRaw<SaveTransferEntry[], SaveTransferListMeta>(
+  () => saveTransferListPath(state.value),
+  { lazy: true },
+)
+const entries = computed(() => response.value?.data ?? [])
+const meta = computed(() => response.value?.meta)
+const totalPages = computed(() => meta.value?.total_pages ?? 1)
+const pending = useFetchPending(status)
+
+// 503 while the API is down, 404 past the last page: only real lists get indexed.
+const { failed } = useListResponse({ error, meta, page })
+
+useSeo({
+  title: () => (page.value > 1 ? t('seo.paged', { title: t('seo.saveTransfer.title'), page: page.value }) : t('seo.saveTransfer.title')),
+  description: () => t('seo.saveTransfer.description'),
+  // The bare list and its pages are indexed; filtered views are not.
+  canonicalQuery: () => (page.value > 1 ? { page: String(page.value) } : undefined),
+  noindex: () => Object.keys(saveTransferQueryString({ ...state.value, page: 1 })).length > 0 || failed.value,
+})
 
 /** Where a state leads: its query, then the interface language. */
 function locationFor(next: SaveTransferQuery, hash?: string) {
@@ -60,16 +73,8 @@ function clearFilters() {
   update({ q: '', dir: null, tier: SAVE_TRANSFER_DEFAULT_TIER })
 }
 
-/** Games per tier, in either direction: the legend's counts. */
-const tierCounts = computed(() => {
-  const counts: Record<SaveTransferTier, number> = { instant: 0, partial: 0, retrigger: 0 }
-  for (const entry of entries.value) {
-    for (const tier of SAVE_TRANSFER_TIERS) {
-      if (entry.to_ps5 === tier || entry.to_ps4 === tier) counts[tier]++
-    }
-  }
-  return counts
-})
+/** Games per tier, in either direction, whatever the filters: the legend's counts. */
+const tierCounts = computed<Record<SaveTransferTier, number>>(() => meta.value?.tiers ?? { instant: 0, partial: 0, retrigger: 0 })
 
 const directionOptions = computed(() => [
   { value: null, label: t('saveTransfer.filters.allDirections') },
@@ -79,29 +84,15 @@ const directionOptions = computed(() => [
 ])
 const sortOptions = computed(() => (['popular', 'name', 'latest'] as const).map(value => ({ value, label: t(`saveTransfer.filters.sort.${value}`) })))
 
-// ── The list ────────────────────────────────────────────────────────────────
-const collator = computed(() => new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }))
-
-/** The games a view lists, in its order (every page). */
-function listFor(view: SaveTransferQuery): SaveTransferRow[] {
-  const list = entries.value.filter(entry => saveTransferMatches(entry, view, haystacks.value.get(entry.id) ?? ''))
-  if (view.sort === 'name') list.sort((a, b) => collator.value.compare(a.title, b.title))
-  else if (view.sort === 'latest') list.sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
-  return list
-}
-const shown = computed(() => listFor(state.value))
-
 // ── Pages ───────────────────────────────────────────────────────────────────
-const totalPages = computed(() => Math.max(1, Math.ceil(shown.value.length / SAVE_TRANSFER_PAGE_SIZE)))
-/** The URL's page; past the end (the list got shorter) it's the last page. */
-const page = computed(() => Math.min(state.value.page, totalPages.value))
-const pageEntries = computed(() => shown.value.slice((page.value - 1) * SAVE_TRANSFER_PAGE_SIZE, page.value * SAVE_TRANSFER_PAGE_SIZE))
-const range = computed(() => t('saveTransfer.filters.range', {
-  start: fmt((page.value - 1) * SAVE_TRANSFER_PAGE_SIZE + 1),
-  end: fmt((page.value - 1) * SAVE_TRANSFER_PAGE_SIZE + pageEntries.value.length),
-  total: fmt(shown.value.length),
-}))
-const paged = computed(() => status.value !== 'error' && totalPages.value > 1)
+const total = computed(() => meta.value?.total ?? 0)
+/** "21–40 of 125 games" on a page with games; just the count otherwise (one page, or past the end). */
+const range = computed(() => {
+  if (!entries.value.length || totalPages.value <= 1) return t('saveTransfer.filters.count', { count: fmt(total.value) }, total.value)
+  const start = (page.value - 1) * SAVE_TRANSFER_PAGE_SIZE + 1
+  return t('saveTransfer.filters.range', { start: fmt(start), end: fmt(start + entries.value.length - 1), total: fmt(total.value) })
+})
+const paged = computed(() => !error.value && totalPages.value > 1)
 
 // Real URLs for the pager: crawlable, and openable in a new tab.
 const pageHref = (value: number) => router.resolve(locationFor({ ...state.value, page: value })).href
@@ -117,35 +108,39 @@ function changePage(value: number) {
   })
 }
 
-useSeo({
-  title: () => (page.value > 1 ? t('seo.paged', { title: t('seo.saveTransfer.title'), page: page.value }) : t('seo.saveTransfer.title')),
-  description: () => t('seo.saveTransfer.description'),
-  // The bare list and its pages are indexed; filtered views are not.
-  canonicalQuery: () => (page.value > 1 ? { page: String(page.value) } : undefined),
-  noindex: () => Object.keys(saveTransferQueryString({ ...state.value, page: 1 })).length > 0,
-})
-
 /** Nothing in this tier: how many games the same search finds across every tier. */
-const elsewhere = computed(() => {
-  if (shown.value.length || !state.value.tier) return 0
-  const all = { ...state.value, tier: null }
-  return entries.value.filter(entry => saveTransferMatches(entry, all, haystacks.value.get(entry.id) ?? '')).length
-})
+const elsewhere = computed(() => (meta.value && total.value === 0 && state.value.tier ? meta.value.any_tier : 0))
 
-// An anchor from Play Check (`#st-12`): ring that card for a moment. The
-// default tier hides partial games, so switch to the game's tier first, then
-// turn to the page it's on.
+// An anchor from Play Check (`#st-12`): ring that card for a moment. When it
+// isn't on this page, the API says which view and page it is on (its own tier
+// when the filters hide it); turn there and wait for that page.
 const highlighted = ref<number | null>(null)
+const listed = (id: number) => entries.value.some(entry => entry.id === id)
+
+/** Resolves `true` once the list on screen holds the game, `false` after 10 s. */
+function arrival(id: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let stop = () => {}
+    const timer = setTimeout(() => { stop(); resolve(false) }, 10_000)
+    stop = watch(entries, () => {
+      if (!listed(id)) return
+      clearTimeout(timer)
+      stop()
+      resolve(true)
+    })
+  })
+}
+
 onMounted(async () => {
   const match = /^#st-(\d+)$/.exec(route.hash)
   if (!match) return
   const id = Number(match[1])
-  const entry = entries.value.find(item => item.id === id)
-  if (entry) {
-    const visible = shown.value.some(item => item.id === id)
-    const view = visible ? state.value : { ...state.value, q: '', dir: null, tier: saveTransferBestTier(entry) }
-    const target = saveTransferPageOf((visible ? shown.value : listFor(view)).findIndex(item => item.id === id))
-    if (!visible || target !== page.value) await router.replace(locationFor({ ...view, page: target }, route.hash))
+  if (!listed(id)) {
+    const view = await saveTransfers.locate(id, saveTransferApiQuery(state.value)).catch(() => null)
+    if (!view) return
+    const arrived = arrival(id)
+    await router.replace(locationFor({ q: view.q ?? '', dir: view.dir, tier: view.tier, sort: view.sort, page: view.page }, route.hash))
+    if (!await arrived) return
   }
   highlighted.value = id
   await nextTick()
@@ -215,7 +210,8 @@ onMounted(async () => {
 
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 text-xs text-slate-500" :class="paged ? 'justify-between' : ''">
         <div class="flex min-w-0 grow items-center justify-between gap-3" :class="paged ? 'sm:grow-0 sm:justify-start' : ''">
-          <span aria-live="polite">{{ paged ? range : $t('saveTransfer.filters.count', { count: fmt(shown.length), total: fmt(entries.length) }, shown.length) }}</span>
+          <span v-if="meta" aria-live="polite">{{ range }}</span>
+          <span v-else class="skeleton skeleton-soft h-3 w-24 rounded" aria-hidden="true" />
           <button v-if="filtersActive" type="button" class="inline-flex shrink-0 items-center gap-1 font-medium text-slate-500 transition hover:text-slate-900" @click="clearFilters">
             <LucideIcon :icon="X" class="size-3" />{{ $t('saveTransfer.filters.clear') }}
           </button>
@@ -223,14 +219,18 @@ onMounted(async () => {
         <Pagination v-if="paged" :page="page" :total-pages="totalPages" :siblings="2" :href-for="pageHref" @update:page="changePage" />
       </div>
 
-      <div v-if="status === 'error'" class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-slate-500">
+      <div v-if="error && !pending" class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-slate-500">
         <p>{{ $t('saveTransfer.failed') }}</p>
         <button type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50" @click="refresh()">
           {{ $t('common.retry') }}
         </button>
       </div>
-      <div v-else-if="shown.length === 0" class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-slate-500">
-        <p>{{ entries.length ? $t('saveTransfer.filters.empty') : $t('saveTransfer.empty') }}</p>
+      <!-- First load on a client-side visit: placeholders on the same grid -->
+      <div v-else-if="!meta" class="grid gap-2.5 p-3 lg:grid-cols-2" aria-hidden="true">
+        <div v-for="i in 4" :key="i" class="skeleton skeleton-soft h-40 rounded-lg" />
+      </div>
+      <div v-else-if="entries.length === 0" class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-slate-500">
+        <p>{{ meta.listed ? $t('saveTransfer.filters.empty') : $t('saveTransfer.empty') }}</p>
         <button
           v-if="elsewhere"
           type="button"
@@ -240,9 +240,9 @@ onMounted(async () => {
           {{ $t('saveTransfer.filters.elsewhere', { count: fmt(elsewhere) }, elsewhere) }}
         </button>
       </div>
-      <div v-else class="grid gap-2.5 p-3 lg:grid-cols-2">
+      <div v-else class="grid gap-2.5 p-3 transition-opacity lg:grid-cols-2" :class="pending ? 'opacity-55' : ''" :aria-busy="pending">
         <ToolsSaveTransferEntryCard
-          v-for="entry in pageEntries"
+          v-for="entry in entries"
           :key="entry.id"
           :entry="entry"
           :highlight="highlighted === entry.id"

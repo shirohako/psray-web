@@ -1,23 +1,11 @@
 import type { LocationQuery } from 'vue-router'
-import type { SaveTransferEntry, SaveTransferGeneration, SaveTransferSet, SaveTransferTier } from '~/services/saveTransfers'
+import type { SaveTransferApiQuery, SaveTransferEntry, SaveTransferGeneration, SaveTransferSet, SaveTransferTier } from '~/services/saveTransfers'
 
-/** Tiers from most to least automatic: legend order, and which one wins when both directions apply. */
+/** Tiers from most to least automatic: legend order. */
 export const SAVE_TRANSFER_TIERS: readonly SaveTransferTier[] = ['instant', 'partial', 'retrigger']
 
-/** Which way saves can go: a filter, and the arrow between the two sides. */
+/** Which way saves can go (the direction filter): one way, or both ways. */
 export type SaveTransferDirection = 'to_ps5' | 'to_ps4' | 'both'
-
-export function saveTransferDirection(entry: Pick<SaveTransferEntry, 'to_ps5' | 'to_ps4'>): SaveTransferDirection | null {
-  if (entry.to_ps5 && entry.to_ps4) return 'both'
-  if (entry.to_ps5) return 'to_ps5'
-  if (entry.to_ps4) return 'to_ps4'
-  return null
-}
-
-/** The entry's best tier over both directions (what the tier filter and legend count). */
-export function saveTransferBestTier(entry: Pick<SaveTransferEntry, 'to_ps5' | 'to_ps4'>): SaveTransferTier | null {
-  return SAVE_TRANSFER_TIERS.find(tier => entry.to_ps5 === tier || entry.to_ps4 === tier) ?? null
-}
 
 /**
  * Colours per tier: instant uses the platinum cyan, partial sky, retrigger slate.
@@ -42,11 +30,7 @@ export function saveTransferAnchor(id: number): string {
 /** A trophy list as a card keeps it. */
 export type SaveTransferRowSet = Pick<SaveTransferSet, 'id' | 'name' | 'region' | 'owners' | 'icon_url' | 'platform'>
 
-/**
- * An entry as the tool page keeps it (the page is server-rendered with the
- * whole list in its payload, so only what the cards and filters use), with
- * every list's name folded into `aliases` for the search box.
- */
+/** An entry as a card shows it. */
 export interface SaveTransferRow extends Pick<SaveTransferEntry,
   'id' | 'title' | 'original_title' | 'to_ps5' | 'to_ps4' | 'flags' | 'notes' | 'verified' | 'published_at'> {
   /**
@@ -55,35 +39,6 @@ export interface SaveTransferRow extends Pick<SaveTransferEntry,
    * the game has no list on that side.
    */
   sides: Record<SaveTransferGeneration, SaveTransferRowSet[]>
-  /** Other names the game goes by (regional lists), newline-separated, without the title. */
-  aliases: string
-}
-
-export function toSaveTransferRow(entry: SaveTransferEntry): SaveTransferRow {
-  const names: string[] = []
-  for (const name of [entry.title, entry.original_title, ...entry.sides.ps4.map(set => set.name), ...entry.sides.ps5.map(set => set.name)]) {
-    if (name && !names.some(known => known.toLocaleLowerCase() === name.toLocaleLowerCase())) names.push(name)
-  }
-  const side = (generation: SaveTransferGeneration): SaveTransferRowSet[] =>
-    entry.sides[generation].map(({ id, name, region, owners, icon_url, platform }) => ({ id, name, region, owners, icon_url, platform }))
-  return {
-    id: entry.id,
-    title: entry.title,
-    original_title: entry.original_title,
-    to_ps5: entry.to_ps5,
-    to_ps4: entry.to_ps4,
-    flags: entry.flags,
-    notes: entry.notes,
-    verified: entry.verified,
-    published_at: entry.published_at,
-    sides: { ps4: side('ps4'), ps5: side('ps5') },
-    aliases: names.slice(1).join('\n'),
-  }
-}
-
-/** Text the search box matches: the title and every other name, case-folded. */
-export function saveTransferHaystack(row: SaveTransferRow): string {
-  return `${row.title}\n${row.aliases}`.toLocaleLowerCase()
 }
 
 /**
@@ -140,21 +95,19 @@ export function saveTransferQueryString(state: SaveTransferQuery): Record<string
   return query
 }
 
-/** The page (1-based) that the `index`-th game of the filtered list is on. */
-export function saveTransferPageOf(index: number): number {
-  return Math.floor(Math.max(index, 0) / SAVE_TRANSFER_PAGE_SIZE) + 1
+/** The filters of a list request for a state, defaults left out (no `tier`: every tier, as in the page's `?tier=all`). */
+export function saveTransferApiQuery(state: Omit<SaveTransferQuery, 'page'>): SaveTransferApiQuery {
+  const query: SaveTransferApiQuery = { per_page: SAVE_TRANSFER_PAGE_SIZE }
+  if (state.q) query.q = state.q
+  if (state.dir) query.dir = state.dir
+  if (state.tier) query.tier = state.tier
+  if (state.sort !== 'popular') query.sort = state.sort
+  return query
 }
 
-/** Whether an entry passes the filters (search, direction, tier). */
-export function saveTransferMatches(entry: Pick<SaveTransferEntry, 'to_ps5' | 'to_ps4'>, state: SaveTransferQuery, haystack: string): boolean {
-  if (state.dir) {
-    const direction = saveTransferDirection(entry)
-    if (state.dir === 'both' ? direction !== 'both' : !(state.dir === 'to_ps5' ? entry.to_ps5 : entry.to_ps4)) return false
-  }
-  if (state.tier && entry.to_ps5 !== state.tier && entry.to_ps4 !== state.tier) return false
-  if (state.q) {
-    const words = state.q.toLocaleLowerCase().split(/\s+/).filter(Boolean)
-    if (!words.every(word => haystack.includes(word))) return false
-  }
-  return true
+/** `GET /save-transfers` for a state, page included. */
+export function saveTransferListPath(state: SaveTransferQuery): string {
+  const params = new URLSearchParams({ page: String(state.page) })
+  for (const [key, value] of Object.entries(saveTransferApiQuery(state))) params.set(key, String(value))
+  return `/save-transfers?${params}`
 }

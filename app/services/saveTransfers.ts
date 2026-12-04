@@ -61,16 +61,40 @@ export interface SaveTransferEntry {
   sides: Record<SaveTransferGeneration, SaveTransferSet[]>
 }
 
+/** `GET /save-transfers`: one page of the filtered list. */
 export interface SaveTransferListMeta {
+  page: number
+  per_page: number
+  /** Games matching the filters. */
   total: number
+  total_pages: number
+  /** Every published game, whatever the filters: `0` means the list itself is empty. */
+  listed: number
+  /** Games per tier (in either direction), whatever the filters: the legend's counts. */
+  tiers: Record<SaveTransferTier, number>
+  /** Games the same search and direction find across every tier. */
+  any_tier: number
   /** When the weekly check last ran; `null` before its first run. */
   scanned_at: string | null
 }
 
+/** The list's filters as the API takes them; see {@link saveTransferApiQuery}. */
+export type SaveTransferApiQuery = Partial<Record<'q' | 'dir' | 'tier' | 'sort', string>> & { per_page: number }
+
+/** `GET /save-transfers/{id}/locate`: the view (filters and page) to show a game in. `null`: any. */
+export interface SaveTransferView {
+  q: string | null
+  dir: 'to_ps5' | 'to_ps4' | 'both' | null
+  tier: SaveTransferTier | null
+  sort: 'popular' | 'name' | 'latest'
+  page: number
+}
+
 export function useSaveTransfers() {
-  const { raw } = useApi()
+  const { get } = useApi()
 
   return {
-    list: () => raw.get<SaveTransferEntry[], SaveTransferListMeta>('/save-transfers'),
+    /** Where a game is: in the given view if it matches, else on its own tier with no search or direction. */
+    locate: (id: number, query: SaveTransferApiQuery) => get<SaveTransferView>(`/save-transfers/${id}/locate`, { query }),
   }
 }
