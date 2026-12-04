@@ -29,6 +29,8 @@ export type ErrorCode =
   // Registration (send-code + PSN-profile verification).
   | 'ALREADY_REGISTERED'
   | 'PSN_PROFILE_FAILED'
+  // Asking PSN live (sync requests): PSN is rate limiting the site; `retry_after` says for how long.
+  | 'PSN_RATE_LIMITED'
   // Feedback: missing, or pending / hidden and the viewer isn't its author.
   | 'FEEDBACK_NOT_FOUND'
   // Series: missing or unpublished; the admin editor's save lost a race (stale revision).
@@ -56,6 +58,8 @@ export interface ApiErrorBody {
   code: ErrorCode
   message: string
   details?: ApiErrorDetail[]
+  /** Seconds until a retry can work, when the server knows (also the `Retry-After` header). */
+  retry_after?: number
 }
 
 /** Full error envelope body. */

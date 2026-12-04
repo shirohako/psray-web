@@ -5,7 +5,8 @@ import type { ApiErrorBody, ApiErrorDetail, ApiErrorEnvelope, ErrorCode } from '
  *
  * Branch on `code` (stable, machine-readable). `message` is safe to show to
  * users. `status` is the real HTTP status. `details` carries field-level
- * validation errors. `requestId` correlates with server logs.
+ * validation errors. `retryAfter` is how many seconds to wait before retrying,
+ * when the server knows. `requestId` correlates with server logs.
  *
  * ```ts
  * try { await $api('/me') }
@@ -18,6 +19,7 @@ export class ApiError extends Error {
   readonly code: ErrorCode
   readonly status: number
   readonly details?: ApiErrorDetail[]
+  readonly retryAfter?: number
   readonly requestId?: string
 
   constructor(opts: {
@@ -25,6 +27,7 @@ export class ApiError extends Error {
     message: string
     status: number
     details?: ApiErrorDetail[]
+    retryAfter?: number
     requestId?: string
   }) {
     super(opts.message)
@@ -32,6 +35,7 @@ export class ApiError extends Error {
     this.code = opts.code
     this.status = opts.status
     this.details = opts.details
+    this.retryAfter = opts.retryAfter
     this.requestId = opts.requestId
   }
 
@@ -44,6 +48,7 @@ export class ApiError extends Error {
       message: err?.message ?? 'Request failed.',
       status,
       details: err?.details,
+      retryAfter: typeof err?.retry_after === 'number' ? err.retry_after : undefined,
       requestId: envelope?.request_id,
     })
   }
@@ -55,6 +60,14 @@ export class ApiError extends Error {
    */
   get statusCode(): number {
     return this.status
+  }
+
+  /**
+   * {@link retryAfter} in whole minutes, rounded up and at least 1, for messages
+   * like "try again in about 3 minutes". Undefined when the server gave no wait.
+   */
+  get retryAfterMinutes(): number | undefined {
+    return this.retryAfter ? Math.max(1, Math.ceil(this.retryAfter / 60)) : undefined
   }
 
   /** True for field-level validation failures (has `details`). */

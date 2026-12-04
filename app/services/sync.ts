@@ -4,7 +4,7 @@
  * `submit` enqueues a sync job; `status` reports the user's most recent job.
  * Both build on `useApi()`, so errors surface as {@link ApiError} — branch on
  * `code` (e.g. `SYNC_IN_PROGRESS`, `SYNC_WORKER_UNAVAILABLE`, `SYNC_QUEUE_FULL`,
- * `USER_NOT_FOUND`, `PSN_UNAVAILABLE`, `PSN_PROFILE_PRIVATE`, `TOO_MANY_REQUESTS`).
+ * `USER_NOT_FOUND`, `PSN_RATE_LIMITED`, `PSN_UNAVAILABLE`, `PSN_PROFILE_PRIVATE`, `TOO_MANY_REQUESTS`).
  */
 
 /** Sync job lifecycle. */

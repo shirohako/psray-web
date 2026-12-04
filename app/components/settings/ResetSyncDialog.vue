@@ -33,6 +33,19 @@ watch(open, (value) => {
   if (value) confirmation.value = ''
 })
 
+// The localized line for a refusal the reset expects, '' for anything else. PSN rate
+// limiting says how long to wait when the server knows.
+function refusalMessage(error: ApiError): string {
+  if (error.code === 'PSN_RATE_LIMITED') {
+    const minutes = error.retryAfterMinutes
+    return minutes
+      ? t('settings.data.resync.errors.PSN_RATE_LIMITED', minutes)
+      : t('settings.data.resync.errors.PSN_RATE_LIMITED_SOON')
+  }
+  const key = `settings.data.resync.errors.${error.code}`
+  return te(key) ? t(key) : ''
+}
+
 async function reset() {
   if (!canReset.value || !user.value) return
   resetting.value = true
@@ -41,8 +54,8 @@ async function reset() {
   }
   catch (error) {
     // Localized copy for the expected refusals; anything else shows the server's message.
-    const key = error instanceof ApiError ? `settings.data.resync.errors.${error.code}` : ''
-    if (key && te(key)) toast.error({ title: t(key) })
+    const message = error instanceof ApiError ? refusalMessage(error) : ''
+    if (message) toast.error({ title: message })
     else mapError(error)
     resetting.value = false
     emit('failed')

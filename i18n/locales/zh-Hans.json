@@ -773,6 +773,8 @@
       "workerUnavailable": "同步服务暂时不可用，请稍后再试。",
       "queueFull": "等待同步的请求太多，请几分钟后再试。",
       "psnUnavailable": "暂时连不上 PSN，请稍后再试。",
+      "psnRateLimited": "PSN 正在限流，本站这段时间的查询额度用完了，请约 {n} 分钟后再试。",
+      "psnRateLimitedSoon": "PSN 正在限流，本站这段时间的查询额度用完了，请过几分钟再试。",
       "userNotFound": "PSN 上找不到这个 PSN ID，请检查拼写。",
       "tooMany": "提交得太频繁，请稍后再试。",
       "statusExpired": "这次同步的进度记录已过期，请重新提交。"
@@ -1115,6 +1117,9 @@
           "SYNC_WORKER_UNAVAILABLE": "同步服务暂时不可用，数据未被清空，请稍后再试。",
           "PSN_PROFILE_PRIVATE": "你的 PSN 奖杯未公开，无法重新同步，数据未被清空。",
           "PSN_PROFILE_FAILED": "拉取 PSN 资料失败，数据未被清空，请稍后再试。",
+          "PSN_RATE_LIMITED": "PSN 正在限流，数据未被清空，请约 {n} 分钟后再试。",
+          "PSN_RATE_LIMITED_SOON": "PSN 正在限流，数据未被清空，请过几分钟再试。",
+          "PSN_UNAVAILABLE": "暂时连不上 PSN，数据未被清空，请稍后再试。",
           "LEVEL_BELOW_MINIMUM": "奖杯等级低于同步门槛，无法重新同步，数据未被清空。"
         }
       },

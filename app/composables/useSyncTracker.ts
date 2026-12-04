@@ -33,6 +33,12 @@ export function useSyncTracker() {
   const { t } = useI18n()
   const sync = useSync()
 
+  // PSN rate limiting the site gets its own message with the wait in minutes (the bridge's
+  // cooldowns run from a second to 15 minutes); without a known wait, "a few minutes".
+  function rateLimitedMessage(minutes?: number) {
+    return minutes ? t('sync.errors.psnRateLimited', minutes) : t('sync.errors.psnRateLimitedSoon')
+  }
+
   const submitting = ref(false)
   const errorMessage = ref('')
   /** The submitted PSN profile is private — show the dedicated notice, not an error row. */
@@ -147,7 +153,9 @@ export function useSyncTracker() {
         }
 
         const key = SUBMIT_ERROR_KEYS[error.code]
-        errorMessage.value = key ? t(key) : error.message || t('sync.errors.submit')
+        errorMessage.value = error.code === 'PSN_RATE_LIMITED'
+          ? rateLimitedMessage(error.retryAfterMinutes)
+          : key ? t(key) : error.message || t('sync.errors.submit')
       }
       else {
         errorMessage.value = t('sync.errors.submitRetry')

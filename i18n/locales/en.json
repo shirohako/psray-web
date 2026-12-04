@@ -773,6 +773,8 @@
       "workerUnavailable": "The sync service is temporarily unavailable. Please try again later.",
       "queueFull": "Too many syncs are waiting right now. Please try again in a few minutes.",
       "psnUnavailable": "We can’t reach PSN right now. Please try again later.",
+      "psnRateLimited": "PSN is rate limiting the site right now. Please try again in about {n} minute. | PSN is rate limiting the site right now. Please try again in about {n} minutes.",
+      "psnRateLimitedSoon": "PSN is rate limiting the site right now. Please try again in a few minutes.",
       "userNotFound": "No PSN account has this PSN ID. Please check the spelling.",
       "tooMany": "You’re submitting too often. Please try again later.",
       "statusExpired": "The progress record for this sync has expired. Please submit it again."
@@ -1115,6 +1117,9 @@
           "SYNC_WORKER_UNAVAILABLE": "The sync service is unavailable right now. Nothing was cleared — try again later.",
           "PSN_PROFILE_PRIVATE": "Your PSN trophies are private, so they can’t be re-synced. Nothing was cleared.",
           "PSN_PROFILE_FAILED": "Couldn’t load your PSN profile. Nothing was cleared — try again later.",
+          "PSN_RATE_LIMITED": "PSN is rate limiting the site right now. Nothing was cleared — try again in about {n} minute. | PSN is rate limiting the site right now. Nothing was cleared — try again in about {n} minutes.",
+          "PSN_RATE_LIMITED_SOON": "PSN is rate limiting the site right now. Nothing was cleared — try again in a few minutes.",
+          "PSN_UNAVAILABLE": "We can’t reach PSN right now. Nothing was cleared — try again later.",
           "LEVEL_BELOW_MINIMUM": "Your trophy level is below the sync minimum, so it can’t be re-synced. Nothing was cleared."
         }
       },
