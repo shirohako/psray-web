@@ -25,6 +25,7 @@ import {
   Trophy,
   Gamepad2,
   X,
+  Search,
 } from 'lucide'
 import { adminDate } from '~/utils/admin'
 const route = useRoute()
@@ -93,6 +94,7 @@ const groups = [
     label: '系统',
     items: [
       { name: 'PSN 连接', to: '/admin/psn', icon: Plug },
+      { name: 'PSN 查询', to: '/admin/psn-query', icon: Search },
       { name: '系统设置', to: '/admin/settings', icon: Settings },
     ],
   },

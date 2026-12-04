@@ -1174,3 +1174,38 @@ export interface AdminSaveTransferDetail extends AdminSaveTransferSummary {
   verified_by_user_id: number | null
   members: AdminSaveTransferMember[]
 }
+
+/** An endpoint the PSN query page can call (GET /admin/psn/query). `budgets` are the bridge limit groups it spends; user and search are the tight ones. */
+export interface AdminPsnQueryEndpoint {
+  key: 'profile' | 'accountProfile' | 'trophySummary' | 'identity' | 'titles' | 'trophies' | 'set'
+  label: string
+  path: string
+  sony: string
+  budgets: string[]
+  params: AdminPsnQueryParam[]
+}
+
+export type AdminPsnQueryParam = 'psnid' | 'account' | 'np' | 'service' | 'lang' | 'limit' | 'offset'
+
+export interface AdminPsnQueryMeta {
+  endpoints: AdminPsnQueryEndpoint[]
+  bridges: { id: number; name: string; is_local: boolean; is_enabled: boolean }[]
+}
+
+/** One query's answer (POST /admin/psn/query): the bridge's response as it came, and the calls it made to Sony. */
+export interface AdminPsnQueryResult {
+  endpoint: AdminPsnQueryEndpoint['key']
+  path: string
+  query: Record<string, string | number>
+  bridge: { id: number; name: string }
+  /** Set when `account` was a PSN ID, swapped for its account_id from the site's records. */
+  resolved: { psnid: string; account_id: string } | null
+  /** null when the bridge could not be reached (see transport_error). */
+  status: number | null
+  duration_ms: number
+  request_id: string | null
+  body: Record<string, any> | null
+  upstream: AdminPsnErrorAttempt[]
+  transport_error: string | null
+}
+
