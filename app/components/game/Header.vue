@@ -91,13 +91,14 @@ const sourceLabel = (source: string) => SOURCES[source] ?? source
           </button>
         </div>
 
+        <!-- No `noreferrer`: the sources should see the visit came from us. The browser's default policy sends only our origin, never the page path. -->
         <div v-if="game.links.length" class="mt-4 flex flex-wrap items-center gap-2">
           <a
             v-for="link in game.links"
             :key="link.url"
             :href="link.url"
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener"
             class="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
           >
             {{ sourceLabel(link.source) }}
