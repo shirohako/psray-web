@@ -57,7 +57,9 @@ const TABS = [
   { mine: true, labelKey: 'feedback.list.mine' },
 ]
 
-const composerOpen = ref(false)
+// The page hosts the feedback form itself (to refresh the list when one is sent), on the shared
+// state, so the settings drawer opens this same dialog here.
+const { open: composerOpen } = useFeedbackComposer()
 function onCreated() {
   refresh()
   guestEntries.value = readGuestFeedback(feedbackStorage())

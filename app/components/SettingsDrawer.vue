@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { Languages, Percent, Check, Gamepad2, Trophy } from 'lucide'
+import { ArrowRight, Languages, MessageSquarePlus, Percent, Check, Gamepad2, Trophy } from 'lucide'
 import type { DisplayDensity, RateBasis, TrophyLangPref } from '~/composables/usePreferences'
 import type { SelectOption } from '~/types/select'
 
-/** Site preferences drawer. Open via `v-model:open`. */
+/**
+ * Site preferences drawer. Open via `v-model:open`. A card at the top opens
+ * the feedback form (the drawer closes first, discarding unsaved changes as
+ * Cancel would).
+ */
 const open = defineModel<boolean>('open', { default: false })
 
 const {
@@ -17,6 +21,14 @@ const {
 } = usePreferences()
 const { t } = useI18n()
 const toast = useToast()
+const feedback = useFeedbackComposer()
+
+async function openFeedback() {
+  open.value = false
+  // Once the drawer has released the page's scroll lock, so the dialog's own lock holds.
+  await nextTick()
+  feedback.show()
+}
 
 // Edit local drafts so nothing commits until save; re-sync on each open.
 const draft = ref<TrophyLangPref>({ ...trophyLang.value })
@@ -92,6 +104,25 @@ function save() {
 <template>
   <Drawer v-model:open="open" side="right" :title="$t('settings.prefs.title')">
     <div class="space-y-6 p-5">
+      <!-- Feedback: the whole card opens the form. -->
+      <button
+        type="button"
+        class="group flex w-full items-center gap-2.5 rounded-xl border border-sky-200 bg-linear-to-r from-sky-50 to-white px-3 py-2.5 text-left transition hover:border-sky-300 hover:from-sky-100/70"
+        @click="openFeedback"
+      >
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-900 text-white">
+          <LucideIcon :icon="MessageSquarePlus" class="size-4" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-[13px] font-semibold text-slate-900">{{ $t('settings.prefs.feedback.title') }}</span>
+          <span class="block text-[11.5px] leading-4 text-slate-500">{{ $t('settings.prefs.feedback.hint') }}</span>
+        </span>
+        <span class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-sky-700 group-hover:text-sky-900">
+          {{ $t('feedback.form.title') }}
+          <LucideIcon :icon="ArrowRight" class="size-3 transition group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </span>
+      </button>
+
       <!-- Trophy language preference -->
       <section>
         <div class="flex items-start justify-between gap-3">

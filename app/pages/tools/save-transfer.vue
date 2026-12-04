@@ -278,5 +278,7 @@ onMounted(async () => {
         <Pagination :page="page" :total-pages="totalPages" :siblings="2" :href-for="pageHref" @update:page="changePage" />
       </div>
     </section>
+
+    <ToolsFeedbackCard tool="saveTransfer" class="mt-4" />
   </div>
 </template>

@@ -29,7 +29,8 @@ const { t } = useI18n()
 const route = useRoute()
 const root = ref<HTMLElement>()
 const menuOpen = ref(false)
-const feedbackOpen = ref(false)
+// Shared, so a page can open this same dialog (see useFeedbackComposer).
+const { open: feedbackOpen } = useFeedbackComposer()
 /** Scrolled past SHOW_AFTER. */
 const scrolled = ref(false)
 /** The page is too short to scroll past SHOW_AFTER. */
@@ -39,6 +40,9 @@ const scrollable = ref(false)
 const percent = ref(0)
 
 const showFeedback = computed(() => route.path !== '/feedback' && !route.path.startsWith('/feedback/'))
+// The dialog itself is wanted on every page but the feedback list, which hosts its own (to refresh
+// the list): the settings drawer and the tool pages open it through useFeedbackComposer().
+const hostsDialog = computed(() => route.path !== '/feedback')
 
 /** Top to bottom, so back to top sits right above the button. */
 const actions = computed<Action[]>(() => [
@@ -162,5 +166,5 @@ onBeforeUnmount(() => {
     </button>
   </div>
 
-  <FeedbackComposerDialog v-if="showFeedback" v-model:open="feedbackOpen" />
+  <FeedbackComposerDialog v-if="hostsDialog" v-model:open="feedbackOpen" />
 </template>

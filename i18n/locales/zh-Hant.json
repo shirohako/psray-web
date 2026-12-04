@@ -1148,6 +1148,10 @@
     },
     "prefs": {
       "title": "設定",
+      "feedback": {
+        "title": "有問題或建議？",
+        "hint": "PSRay 還在打磨，歡迎告訴我們"
+      },
       "lang": {
         "title": "獎盃語言偏好",
         "hint": "啟用後，所有請求將攜帶你選擇的語言，伺服器會據此優先返回對應的獎盃翻譯。",
@@ -2082,6 +2086,20 @@
   "tools": {
     "title": "工具",
     "description": "為玩家準備的小工具。",
+    "feedback": {
+      "tierlist": {
+        "title": "Tier 榜單用起來順手嗎？",
+        "description": "匯出有問題、少了想要的功能，或哪裡用起來彆扭，都可以告訴我們。"
+      },
+      "playCheck": {
+        "title": "檢測結果看起來不對？",
+        "description": "覺得某個遊戲判錯了，或有更好的判定思路，歡迎回饋；寫上 PSN ID 和遊戲名稱更好查。"
+      },
+      "saveTransfer": {
+        "title": "分類不對，或漏了能秒白的遊戲？",
+        "description": "告訴我們是哪個遊戲、哪個方向（PS4→PS5 / PS5→PS4），核實後會更新列表。"
+      }
+    },
     "tags": {
       "noKey": "無需 API Key",
       "tryIt": "線上試用",

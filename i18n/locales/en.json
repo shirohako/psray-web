@@ -1148,6 +1148,10 @@
     },
     "prefs": {
       "title": "Preferences",
+      "feedback": {
+        "title": "Found a problem or have an idea?",
+        "hint": "PSRay is still being polished. We'd love to hear from you."
+      },
       "lang": {
         "title": "Trophy language",
         "hint": "When on, every request carries your chosen language and the server prefers that trophy translation.",
@@ -2082,6 +2086,20 @@
   "tools": {
     "title": "Tools",
     "description": "Small tools for players.",
+    "feedback": {
+      "tierlist": {
+        "title": "How's the tier list working for you?",
+        "description": "Export trouble, a missing feature or something that feels awkward: tell us."
+      },
+      "playCheck": {
+        "title": "Does a result look wrong?",
+        "description": "If you think a game was judged wrongly, or you have a better idea for the checks, let us know. Include the PSN ID and the game so we can look it up."
+      },
+      "saveTransfer": {
+        "title": "A game in the wrong tier, or a missing auto-pop?",
+        "description": "Tell us which game and which direction (PS4→PS5 / PS5→PS4); we'll check and update the list."
+      }
+    },
     "tags": {
       "noKey": "No API key",
       "tryIt": "Try it live",

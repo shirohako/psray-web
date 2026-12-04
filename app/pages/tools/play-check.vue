@@ -409,5 +409,7 @@ const criteriaLabel = computed(() => [supportedText.value, t('playCheck.games.cr
       </section>
       <div v-else class="h-48 animate-pulse rounded-lg border border-slate-200 bg-white" />
     </div>
+
+    <ToolsFeedbackCard tool="playCheck" class="mt-4" />
   </div>
 </template>

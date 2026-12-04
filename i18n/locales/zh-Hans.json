@@ -1148,6 +1148,10 @@
     },
     "prefs": {
       "title": "设置",
+      "feedback": {
+        "title": "有问题或建议？",
+        "hint": "PSRay 还在打磨，欢迎告诉我们"
+      },
       "lang": {
         "title": "奖杯语言偏好",
         "hint": "启用后，所有请求将携带你选择的语言，服务器会据此优先返回对应的奖杯翻译。",
@@ -2082,6 +2086,20 @@
   "tools": {
     "title": "工具",
     "description": "给玩家准备的小工具。",
+    "feedback": {
+      "tierlist": {
+        "title": "Tier 榜单用着顺手吗？",
+        "description": "导出有问题、少了想要的功能，或者哪里用着别扭，都可以告诉我们。"
+      },
+      "playCheck": {
+        "title": "检测结果看着不对？",
+        "description": "觉得某个游戏判错了，或者有更好的判定思路，欢迎反馈；写上 PSN ID 和游戏名更好查。"
+      },
+      "saveTransfer": {
+        "title": "分类不对，或漏了能秒白的游戏？",
+        "description": "告诉我们是哪个游戏、哪个方向（PS4→PS5 / PS5→PS4），核实后会更新列表。"
+      }
+    },
     "tags": {
       "noKey": "无需 API Key",
       "tryIt": "在线试用",

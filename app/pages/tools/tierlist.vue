@@ -24,5 +24,7 @@ useSeo({
         <TierlistSkeleton />
       </template>
     </ClientOnly>
+
+    <ToolsFeedbackCard tool="tierlist" class="mt-4" />
   </div>
 </template>
