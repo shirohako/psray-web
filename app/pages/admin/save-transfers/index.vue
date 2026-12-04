@@ -80,7 +80,7 @@ async function create() {
   <AdminCollection
     :icon="ArrowRightLeft"
     title="传档秒白"
-    description="能跨世代传存档、奖杯自动解锁的游戏：前台 /tools/save-transfer 的名单，也决定「是不是正常在玩」不评分哪些奖杯组（已发布、接收侧为秒白或部分跳杯的）。每周 save-transfer:detect 发现新的能传档的游戏，自动加进列表（未经管理员确认）；列表里已有的不再检测，只补新出现的奖杯组，要重测点「立即检测」。这里改过的状态和档位会锁定。「需重新触发」数据看不出，完全人工维护。"
+    description="能跨世代传存档、奖杯自动解锁的游戏：前台 /tools/save-transfer 的名单，也决定「是不是正常在玩」不评分哪些奖杯组（已发布、接收侧为秒白或部分跳杯的）。每周 save-transfer:detect 发现新的能传档的游戏，自动加进列表（未经管理员确认）；列表里已有的不再检测，只补新出现的奖杯组，要重测点「立即检测」。这里改过的状态和档位会锁定。「Cross-save」数据看不出，完全人工维护。"
     endpoint="/save-transfers"
     detail-base="/save-transfers"
     :columns="columns"

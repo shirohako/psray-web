@@ -2268,7 +2268,7 @@
         "hint": "A batch of trophies pops when you load the save; the rest you still earn."
       },
       "retrigger": {
-        "name": "Re-earn",
+        "name": "Cross-save",
         "hint": "The save carries over, but trophies don't pop by themselves: trigger them again from that save."
       }
     },

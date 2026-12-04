@@ -16,7 +16,7 @@ export const SAVE_TRANSFER_SOURCE_OPTIONS: { value: AdminSaveTransferSource; lab
 export const SAVE_TRANSFER_TIER_OPTIONS: { value: AdminSaveTransferTier; label: string }[] = [
   { value: 'instant', label: '秒白' },
   { value: 'partial', label: '部分跳杯' },
-  { value: 'retrigger', label: '需重新触发' },
+  { value: 'retrigger', label: 'Cross-save' },
 ]
 
 export const SAVE_TRANSFER_SUPPORT_OPTIONS: { value: AdminSaveTransferSupport; label: string }[] = [

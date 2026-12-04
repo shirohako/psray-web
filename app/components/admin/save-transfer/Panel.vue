@@ -262,7 +262,7 @@ const percent = (value: number | null | undefined) => (value == null ? '—' : `
         type="button"
         class="admin-button"
         :disabled="busy !== null || dirty || detail.status === 'hidden' || manual"
-        :title="manual ? '只有需重新触发的方向：数据看不出这一档，人工维护，不检测' : '同 save-transfer:detect --entry，遵守锁定。列表里已有的条目每周不检测，要刷新证据（比如改了档位后）点这里'"
+        :title="manual ? '只有「Cross-save」的方向：数据看不出这一档，人工维护，不检测' : '同 save-transfer:detect --entry，遵守锁定。列表里已有的条目每周不检测，要刷新证据（比如改了档位后）点这里'"
         @click="detect"
       >
         <LucideIcon :icon="RefreshCw" class="size-3.5" :class="{ 'animate-spin': busy === 'detect' }" />{{ busy === 'detect' ? '正在检测…' : '立即检测' }}
@@ -315,7 +315,7 @@ const percent = (value: number | null | undefined) => (value == null ? '—' : `
         </select>
         <AdminLockState v-if="detected" :state="lockState('status')" source="自动检测" @restore="unlock('status')" @cancel="cancelUnlock('status')" />
       </div>
-      <p class="text-[11px] leading-5 text-slate-400">已发布条目里，接收侧为「秒白」、或「部分跳杯」且数据没有否定的奖杯组，「是不是正常在玩」不评分。「需重新触发」数据看不出，检测不碰这个方向，完全人工维护。</p>
+      <p class="text-[11px] leading-5 text-slate-400">已发布条目里，接收侧为「秒白」、或「部分跳杯」且数据没有否定的奖杯组，「是不是正常在玩」不评分。「Cross-save」数据看不出，检测不碰这个方向，完全人工维护。</p>
     </section>
 
     <section class="space-y-3">
