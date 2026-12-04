@@ -97,7 +97,9 @@
     },
     "hub": {
       "viewAll": "查看全部",
-      "topPlayers": "顶尖玩家"
+      "recentSyncs": "最近同步",
+      "playing": "在玩 {game}",
+      "syncYours": "同步我的奖杯"
     }
   },
   "auth": {

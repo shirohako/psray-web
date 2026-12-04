@@ -97,7 +97,9 @@
     },
     "hub": {
       "viewAll": "すべて見る",
-      "topPlayers": "トッププレイヤー"
+      "recentSyncs": "最近の同期",
+      "playing": "プレイ中：{game}",
+      "syncYours": "トロフィーを同期"
     }
   },
   "auth": {

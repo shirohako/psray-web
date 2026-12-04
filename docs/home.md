@@ -7,11 +7,19 @@ The home page is the hero card, and below it the hub: the site's way in, for cra
 
 Both sides share a colour scheme, picked at random per page load from four.
 
-Below the hero, `app/components/home/Hub.vue` lists trending and newly added trophy sets and the top
-of the points board, each with a link to its full list. These are server-rendered links, so a crawler
-that lands on the homepage can reach the rest of the site (see `docs/seo.md`). A section whose request
-fails or comes back empty is left out; the page still answers 200. It shows no times, so nothing
-relative can drift between the server render and hydration.
+Below the hero, `app/components/home/Hub.vue` has three cards of eight rows each:
+
+- trending trophy sets and newly added ones, each with a link to its full list;
+- **recently synced**: the last people who synced by hand (`GET /profile/sync/recent`; automatic syncs
+  never count, and only people the leaderboard would list), each with the game they last earned a trophy
+  in. The row opens the profile; the game icon on the right opens that game. The footer links to `/sync`.
+
+These are server-rendered links, so a crawler that lands on the homepage can reach the rest of the site
+(see `docs/seo.md`). A section whose request fails or comes back empty is left out; the page still
+answers 200. It shows no times, so nothing relative can drift between the server render and hydration.
+
+All rows are the same height and the cards stretch to the tallest, with each footer link pinned to the
+card's bottom, so the three bottoms line up even when a list comes back short.
 
 ![The four colour schemes: each one assembled, then laid out with its callouts](images/home-palettes.webp)
 
@@ -20,7 +28,7 @@ relative can drift between the server render and hydration.
 | File | What it does |
 | --- | --- |
 | `app/pages/index.vue` | The card: layout, copy, lookup form, and the copy's animations (timings live here) |
-| `app/components/home/Hub.vue` | The hub below the card: trending and new trophy sets, top players |
+| `app/components/home/Hub.vue` | The hub below the card: trending and new trophy sets, recent manual syncs |
 | `app/components/home/Teardown.vue` | Loads the drawing, runs the loop, draws the callouts |
 | `app/composables/useTeardownPalette.ts` | Picks the colour scheme; shared by the drawing and the copy |
 | `app/utils/teardownMotion.ts` | The choreography: where every part is at any moment, and in what paint order |

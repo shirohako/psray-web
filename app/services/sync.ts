@@ -23,6 +23,33 @@ export type SyncErrorCode =
   | 'account_terminated'
   | 'user_missing'
 
+/** The game someone last earned a trophy in, as shown beside them on the homepage. */
+export interface RecentSyncGame {
+  id: number
+  name: string
+  /** `name` in the viewer's preferred language when there is a translation. */
+  localized_name: string
+  /** Language of `localized_name`. */
+  display_language: string
+  icon_url: string
+  platform: string[]
+}
+
+/**
+ * Someone who synced by hand lately (`GET /profile/sync/recent`, newest first,
+ * at most 8). Automatic syncs never count; only people the leaderboard would list.
+ */
+export interface RecentSync {
+  user_id: number
+  psnid: string
+  avatar_url: string
+  trophy_level: number
+  /** When that sync finished, ISO 8601 UTC. */
+  synced_at: string
+  /** Their last played game; null when they have no trophies yet. */
+  game: RecentSyncGame | null
+}
+
 /** Result of enqueueing a sync job. */
 export interface SyncSubmitResult {
   queue_id: number

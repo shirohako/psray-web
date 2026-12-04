@@ -97,7 +97,9 @@
     },
     "hub": {
       "viewAll": "View all",
-      "topPlayers": "Top players"
+      "recentSyncs": "Recently synced",
+      "playing": "Playing {game}",
+      "syncYours": "Sync your trophies"
     }
   },
   "auth": {
