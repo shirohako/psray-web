@@ -941,18 +941,60 @@ export interface AdminPsnAccount {
   created_at: string | null
 }
 
-export interface AdminPsnRecentError {
+/** A PSN error record's kind (API: PsnErrorKind); `PSN_ERROR_KINDS` has the labels and colours. */
+export type AdminPsnErrorKind = 'not_found' | 'local_limit' | 'unavailable' | 'sony_limit' | 'upstream' | 'recovered' | 'other'
+
+/** One call the bridge made to Sony for a request, as the bridge reports it. */
+export interface AdminPsnErrorAttempt {
   at: string
-  requestId: string | null
   endpoint: string
-  host: string
-  accountId: number | null
-  code: string
+  url: string
+  accountId: number
+  attempt: number
   status: number | null
   sonyCode: number | string | null
-  message: string
+  message: string | null
   referenceId: string | null
-  durationMs: number | null
+  durationMs: number
+  /** `ok`, or the failure: not_found, rate_limited, upstream_error, timeout, network, token_rejected… */
+  outcome: string
+}
+
+/** A bridge request that was not a clean 200 (GET /admin/psn/errors). */
+export interface AdminPsnError {
+  id: number
+  occurred_at: string
+  kind: AdminPsnErrorKind
+  route: string
+  path: string
+  priority: string | null
+  /** What the bridge answered; 200 when it recovered. */
+  status: number
+  code: string | null
+  message: string | null
+  upstream_status: number | null
+  retry_after_ms: number | null
+  duration_ms: number
+  request_id: string
+  attempts: AdminPsnErrorAttempt[]
+}
+
+export interface AdminPsnErrorListMeta {
+  page: number
+  per_page: number
+  total: number
+  last_page: number
+  /** Records per kind for the same range, bar and search, whatever the kind filter. */
+  kinds: Record<AdminPsnErrorKind, number>
+}
+
+/** GET /admin/psn/errors/chart: per-bucket counts by kind. */
+export interface AdminPsnErrorChart {
+  range: '48h' | '7d' | '14d'
+  bucket_hours: number
+  from: string
+  to: string
+  buckets: { from: string; to: string; counts: Partial<Record<AdminPsnErrorKind, number>> }[]
 }
 
 export interface AdminPsnBridge {
@@ -970,7 +1012,6 @@ export interface AdminPsnBridge {
   /** Cumulative since the bridge started. */
   counters?: Record<string, number>
   timings?: Record<string, { count: number; totalMs: number; maxMs: number; avgMs: number }>
-  recent_errors?: AdminPsnRecentError[]
 }
 
 export interface AdminPsnOverview {

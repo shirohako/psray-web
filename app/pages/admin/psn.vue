@@ -30,6 +30,13 @@ async function refresh() {
 }
 onMounted(refresh)
 
+/** The header's refresh button also reloads the error chart and list (account actions don't need to). */
+const errorsKey = ref(0)
+function refreshAll() {
+  errorsKey.value += 1
+  void refresh()
+}
+
 // Add / replace npsso
 const dialogOpen = ref(false),
   dialogAccount = ref<AdminPsnAccount | null>(null)
@@ -92,7 +99,7 @@ async function reload() {
     title="PSN 连接"
     description="bridge 用这些 PSN 账号访问 PSN。npsso 大约两个月失效，在这里更换，bridge 立刻改用新的；限流等参数在系统设置的「PSN 访问」。"
   >
-    <AdminRefresh :busy="busy" @click="refresh" />
+    <AdminRefresh :busy="busy" @click="refreshAll" />
     <button type="button" class="admin-button admin-primary" @click="openDialog(null)">
       <LucideIcon :icon="Plus" class="size-3.5" />添加账号
     </button>
@@ -117,10 +124,12 @@ async function reload() {
           @remove="removing = $event"
         />
       </section>
-      <AdminPsnRecentErrors :errors="data.bridge.recent_errors ?? []" />
     </div>
     <AdminPsnStatusPanel :bridge="data.bridge" :reloading="reloading" @reload="reload" />
   </div>
+
+  <!-- Full width: the chart wants the room. Its data comes from the database, so it shows even when the bridge is down. -->
+  <AdminPsnErrorLog v-if="data || !busy" :refresh-key="errorsKey" class="mt-4" />
 
   <AdminPsnAccountDialog v-model:open="dialogOpen" :account="dialogAccount" @saved="afterSave" />
 
