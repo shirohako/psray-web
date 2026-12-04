@@ -100,6 +100,9 @@ export type SaveTransferSort = 'popular' | 'name' | 'latest'
 /** The tier the tool opens on. `?tier=all` shows every tier. */
 export const SAVE_TRANSFER_DEFAULT_TIER: SaveTransferTier = 'instant'
 
+/** Cards per page (two columns from `lg` up). */
+export const SAVE_TRANSFER_PAGE_SIZE = 20
+
 /** The page state kept in the URL; anything malformed reads as the default. */
 export interface SaveTransferQuery {
   q: string
@@ -107,6 +110,8 @@ export interface SaveTransferQuery {
   /** `null`: every tier (`?tier=all`). Without the parameter it's {@link SAVE_TRANSFER_DEFAULT_TIER}. */
   tier: SaveTransferTier | null
   sort: SaveTransferSort
+  /** 1-based; the page shows the last page for one past the end. */
+  page: number
 }
 
 export function parseSaveTransferQuery(query: LocationQuery): SaveTransferQuery {
@@ -114,11 +119,13 @@ export function parseSaveTransferQuery(query: LocationQuery): SaveTransferQuery 
   const dir = first(query.dir)
   const tier = first(query.tier)
   const sort = first(query.sort)
+  const page = first(query.page)
   return {
     q: first(query.q).slice(0, 100),
     dir: dir === 'to_ps5' || dir === 'to_ps4' || dir === 'both' ? dir : null,
     tier: tier === 'all' ? null : (SAVE_TRANSFER_TIERS as readonly string[]).includes(tier) ? tier as SaveTransferTier : SAVE_TRANSFER_DEFAULT_TIER,
     sort: sort === 'name' || sort === 'latest' ? sort : 'popular',
+    page: /^[1-9]\d{0,3}$/.test(page) ? Number(page) : 1,
   }
 }
 
@@ -129,7 +136,13 @@ export function saveTransferQueryString(state: SaveTransferQuery): Record<string
   if (state.dir) query.dir = state.dir
   if (state.tier !== SAVE_TRANSFER_DEFAULT_TIER) query.tier = state.tier ?? 'all'
   if (state.sort !== 'popular') query.sort = state.sort
+  if (state.page > 1) query.page = String(state.page)
   return query
+}
+
+/** The page (1-based) that the `index`-th game of the filtered list is on. */
+export function saveTransferPageOf(index: number): number {
+  return Math.floor(Math.max(index, 0) / SAVE_TRANSFER_PAGE_SIZE) + 1
 }
 
 /** Whether an entry passes the filters (search, direction, tier). */

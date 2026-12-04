@@ -2331,6 +2331,7 @@
         "latest": "新着順"
       },
       "count": "{count} 本",
+      "range": "全 {total} 本中 {start}～{end} 本",
       "clear": "絞り込みを解除",
       "empty": "条件に合うゲームはありません。",
       "elsewhere": "ほかの区分に {count} 件あります（すべて表示）"

@@ -2331,6 +2331,7 @@
         "latest": "최신순"
       },
       "count": "게임 {count}개",
+      "range": "게임 {total}개 중 {start}–{end}",
       "clear": "필터 지우기",
       "empty": "조건에 맞는 게임이 없습니다.",
       "elsewhere": "다른 등급에 {count}개 있음 (전체 보기)"

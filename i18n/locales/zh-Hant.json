@@ -2331,6 +2331,7 @@
         "latest": "最新收錄"
       },
       "count": "{count} 款遊戲",
+      "range": "第 {start}–{end} 款，共 {total} 款遊戲",
       "clear": "清除篩選",
       "empty": "沒有符合條件的遊戲。",
       "elsewhere": "其他檔位裡有 {count} 個結果，查看全部"

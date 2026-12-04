@@ -6,11 +6,12 @@ import type { SaveTransferQuery, SaveTransferRow, SaveTransferSort } from '~/uti
 /**
  * "Carry your save over": games whose PS4 and PS5 lists are separate, where a
  * save from one version makes the other's trophies pop. The whole list comes
- * server-rendered (a few hundred games); searching and filtering happen in the
- * browser and are mirrored in the URL (`?q=&dir=&tier=&sort=`), so a filtered
- * view can be shared. It opens on the instant tier (`?tier=all` for every tier).
+ * server-rendered (a few hundred games); searching, filtering and paging
+ * ({@link SAVE_TRANSFER_PAGE_SIZE} cards a page) happen in the browser and are
+ * mirrored in the URL (`?q=&dir=&tier=&sort=&page=`), so a view can be shared.
+ * It opens on the instant tier (`?tier=all` for every tier).
  * Play Check links here as `#st-{id}` for the games it doesn't score because of
- * this; if the filters hide that game, they switch to its tier.
+ * this; the page turns to that game, switching to its tier if the filters hide it.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -18,13 +19,6 @@ const router = useRouter()
 const saveTransfers = useSaveTransfers()
 
 const state = computed(() => parseSaveTransferQuery(route.query))
-
-useSeo({
-  title: () => t('seo.saveTransfer.title'),
-  description: () => t('seo.saveTransfer.description'),
-  // The bare list is a page; filtered views are not.
-  noindex: () => Object.keys(saveTransferQueryString(state.value)).length > 0,
-})
 
 // Kept slim (`toSaveTransferRow`): the whole list travels in the page payload.
 // Names are localized, so a language change fetches again.
@@ -36,8 +30,14 @@ const { data: list, status, refresh } = await useAsyncData('save-transfers', asy
 const entries = computed<SaveTransferRow[]>(() => list.value?.rows ?? [])
 const haystacks = computed(() => new Map(entries.value.map(entry => [entry.id, saveTransferHaystack(entry)])))
 
-function update(patch: Partial<SaveTransferQuery>) {
-  void router.replace({ query: saveTransferQueryString({ ...state.value, ...patch }) })
+/** Where a state leads: its query, then the interface language. */
+function locationFor(next: SaveTransferQuery, hash?: string) {
+  return localizeTo({ query: saveTransferQueryString(next), hash })
+}
+
+/** Filter changes replace the history entry and go back to page 1. */
+function update(patch: Partial<Omit<SaveTransferQuery, 'page'>>) {
+  void router.replace(locationFor({ ...state.value, ...patch, page: 1 }))
 }
 
 // The search box writes to the URL after a short pause, not on every key.
@@ -46,7 +46,11 @@ watch(() => state.value.q, (q) => { if (q !== search.value.trim()) search.value 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 watch(search, (value) => {
   clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => update({ q: value.trim().slice(0, 100) }), 250)
+  searchTimer = setTimeout(() => {
+    // Back/Forward also refill the box: that isn't a new search, so keep the page.
+    const q = value.trim().slice(0, 100)
+    if (q !== state.value.q) update({ q })
+  }, 250)
 })
 onBeforeUnmount(() => clearTimeout(searchTimer))
 
@@ -78,11 +82,47 @@ const sortOptions = computed(() => (['popular', 'name', 'latest'] as const).map(
 // ── The list ────────────────────────────────────────────────────────────────
 const collator = computed(() => new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }))
 
-const shown = computed(() => {
-  const list = entries.value.filter(entry => saveTransferMatches(entry, state.value, haystacks.value.get(entry.id) ?? ''))
-  if (state.value.sort === 'name') list.sort((a, b) => collator.value.compare(a.title, b.title))
-  else if (state.value.sort === 'latest') list.sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
+/** The games a view lists, in its order (every page). */
+function listFor(view: SaveTransferQuery): SaveTransferRow[] {
+  const list = entries.value.filter(entry => saveTransferMatches(entry, view, haystacks.value.get(entry.id) ?? ''))
+  if (view.sort === 'name') list.sort((a, b) => collator.value.compare(a.title, b.title))
+  else if (view.sort === 'latest') list.sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
   return list
+}
+const shown = computed(() => listFor(state.value))
+
+// ── Pages ───────────────────────────────────────────────────────────────────
+const totalPages = computed(() => Math.max(1, Math.ceil(shown.value.length / SAVE_TRANSFER_PAGE_SIZE)))
+/** The URL's page; past the end (the list got shorter) it's the last page. */
+const page = computed(() => Math.min(state.value.page, totalPages.value))
+const pageEntries = computed(() => shown.value.slice((page.value - 1) * SAVE_TRANSFER_PAGE_SIZE, page.value * SAVE_TRANSFER_PAGE_SIZE))
+const range = computed(() => t('saveTransfer.filters.range', {
+  start: fmt((page.value - 1) * SAVE_TRANSFER_PAGE_SIZE + 1),
+  end: fmt((page.value - 1) * SAVE_TRANSFER_PAGE_SIZE + pageEntries.value.length),
+  total: fmt(shown.value.length),
+}))
+const paged = computed(() => status.value !== 'error' && totalPages.value > 1)
+
+// Real URLs for the pager: crawlable, and openable in a new tab.
+const pageHref = (value: number) => router.resolve(locationFor({ ...state.value, page: value })).href
+
+/** Page changes push, so Back returns to the previous page; from the bottom pager, scroll back up to the list. */
+function changePage(value: number) {
+  void router.push(locationFor({ ...state.value, page: value })).then(() => {
+    // After the router's own scroll handling (leaving a `#st-…` link scrolls to the top).
+    requestAnimationFrame(() => {
+      const results = document.getElementById('save-transfer-results')
+      if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start' })
+    })
+  })
+}
+
+useSeo({
+  title: () => (page.value > 1 ? t('seo.paged', { title: t('seo.saveTransfer.title'), page: page.value }) : t('seo.saveTransfer.title')),
+  description: () => t('seo.saveTransfer.description'),
+  // The bare list and its pages are indexed; filtered views are not.
+  canonicalQuery: () => (page.value > 1 ? { page: String(page.value) } : undefined),
+  noindex: () => Object.keys(saveTransferQueryString({ ...state.value, page: 1 })).length > 0,
 })
 
 /** Nothing in this tier: how many games the same search finds across every tier. */
@@ -93,15 +133,19 @@ const elsewhere = computed(() => {
 })
 
 // An anchor from Play Check (`#st-12`): ring that card for a moment. The
-// default tier hides partial games, so switch to the game's tier first.
+// default tier hides partial games, so switch to the game's tier first, then
+// turn to the page it's on.
 const highlighted = ref<number | null>(null)
 onMounted(async () => {
   const match = /^#st-(\d+)$/.exec(route.hash)
   if (!match) return
   const id = Number(match[1])
   const entry = entries.value.find(item => item.id === id)
-  if (entry && !shown.value.some(item => item.id === id)) {
-    await router.replace({ query: saveTransferQueryString({ ...state.value, q: '', dir: null, tier: saveTransferBestTier(entry) }), hash: route.hash })
+  if (entry) {
+    const visible = shown.value.some(item => item.id === id)
+    const view = visible ? state.value : { ...state.value, q: '', dir: null, tier: saveTransferBestTier(entry) }
+    const target = saveTransferPageOf((visible ? shown.value : listFor(view)).findIndex(item => item.id === id))
+    if (!visible || target !== page.value) await router.replace(locationFor({ ...view, page: target }, route.hash))
   }
   highlighted.value = id
   await nextTick()
@@ -130,7 +174,7 @@ onMounted(async () => {
 
     <ToolsSaveTransferLegend :counts="tierCounts" :selected="state.tier" @select="tier => update({ tier })" />
 
-    <section class="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <section id="save-transfer-results" class="scroll-mt-20 rounded-lg border border-slate-200 bg-white shadow-sm">
       <!-- Filters -->
       <div class="flex flex-col gap-2.5 border-b border-slate-100 p-3 sm:flex-row sm:items-center">
         <label class="relative min-w-0 flex-1">
@@ -169,11 +213,14 @@ onMounted(async () => {
         </label>
       </div>
 
-      <div class="flex items-center justify-between gap-2 px-3 pt-3 text-xs text-slate-500">
-        <span aria-live="polite">{{ $t('saveTransfer.filters.count', { count: fmt(shown.length), total: fmt(entries.length) }, shown.length) }}</span>
-        <button v-if="filtersActive" type="button" class="inline-flex items-center gap-1 font-medium text-slate-500 transition hover:text-slate-900" @click="clearFilters">
-          <LucideIcon :icon="X" class="size-3" />{{ $t('saveTransfer.filters.clear') }}
-        </button>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 text-xs text-slate-500" :class="paged ? 'justify-between' : ''">
+        <div class="flex min-w-0 grow items-center justify-between gap-3" :class="paged ? 'sm:grow-0 sm:justify-start' : ''">
+          <span aria-live="polite">{{ paged ? range : $t('saveTransfer.filters.count', { count: fmt(shown.length), total: fmt(entries.length) }, shown.length) }}</span>
+          <button v-if="filtersActive" type="button" class="inline-flex shrink-0 items-center gap-1 font-medium text-slate-500 transition hover:text-slate-900" @click="clearFilters">
+            <LucideIcon :icon="X" class="size-3" />{{ $t('saveTransfer.filters.clear') }}
+          </button>
+        </div>
+        <Pagination v-if="paged" :page="page" :total-pages="totalPages" :siblings="2" :href-for="pageHref" @update:page="changePage" />
       </div>
 
       <div v-if="status === 'error'" class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-slate-500">
@@ -195,11 +242,16 @@ onMounted(async () => {
       </div>
       <div v-else class="grid gap-2.5 p-3 lg:grid-cols-2">
         <ToolsSaveTransferEntryCard
-          v-for="entry in shown"
+          v-for="entry in pageEntries"
           :key="entry.id"
           :entry="entry"
           :highlight="highlighted === entry.id"
         />
+      </div>
+
+      <div v-if="paged" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-3 py-3">
+        <p class="text-xs text-slate-500">{{ range }}</p>
+        <Pagination :page="page" :total-pages="totalPages" :siblings="2" :href-for="pageHref" @update:page="changePage" />
       </div>
     </section>
   </div>

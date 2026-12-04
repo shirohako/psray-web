@@ -2331,6 +2331,7 @@
         "latest": "最新收录"
       },
       "count": "{count} 个游戏",
+      "range": "第 {start}–{end} 个，共 {total} 个游戏",
       "clear": "清除筛选",
       "empty": "没有符合条件的游戏。",
       "elsewhere": "其他档位里有 {count} 个结果，查看全部"

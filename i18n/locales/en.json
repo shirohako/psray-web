@@ -2331,6 +2331,7 @@
         "latest": "Newest"
       },
       "count": "{count} game | {count} games",
+      "range": "{start}–{end} of {total} games",
       "clear": "Clear filters",
       "empty": "No games match these filters.",
       "elsewhere": "Show {count} match in other tiers | Show {count} matches in other tiers"
