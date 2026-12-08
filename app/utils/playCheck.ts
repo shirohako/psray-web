@@ -11,12 +11,30 @@ import type { PlayCheckDimension, PlayCheckVerdict } from '~/services/playCheck'
 export const PLAY_CHECK_MIN_PLATINUM = 2000
 
 /**
- * localStorage key, and the value it holds, once this browser has accepted
- * the notice before its first check. Change the value when the notice changes
- * enough to be accepted again.
+ * localStorage key for the notice before a check, and its version: the key
+ * holds `version:acceptedAtMs` (`playCheckNoticeStamp`). Change the version
+ * when the notice changes enough to be accepted again.
  */
 export const PLAY_CHECK_NOTICE_KEY = 'psray:play-check-notice'
 export const PLAY_CHECK_NOTICE_VERSION = '1'
+
+/** An accepted notice is not asked again for this many days (fixed; there is no "don't ask again"). */
+export const PLAY_CHECK_NOTICE_DAYS = 15
+
+/** What to store when the notice is accepted at `now` (ms). */
+export const playCheckNoticeStamp = (now: number) => `${PLAY_CHECK_NOTICE_VERSION}:${now}`
+
+/**
+ * Whether a stored value still counts as accepted at `now`: this version,
+ * accepted less than `PLAY_CHECK_NOTICE_DAYS` ago. The old bare `'1'` (kept
+ * forever before) and a time in the future don't count.
+ */
+export function playCheckNoticeValid(stored: string | null, now: number): boolean {
+  const match = stored?.match(/^(.+):(\d+)$/)
+  if (!match || match[1] !== PLAY_CHECK_NOTICE_VERSION) return false
+  const age = now - Number(match[2])
+  return age >= 0 && age < PLAY_CHECK_NOTICE_DAYS * 86_400_000
+}
 
 /**
  * How long the "How it works" fold takes to open or close: `duration-300` in
@@ -89,13 +107,16 @@ const PSNID = /^[\w-]{3,16}$/
  * The page state kept in the URL: `?psnid=` picks the player, `&set=` the
  * trophy set. Anything malformed reads as absent.
  */
-export function parsePlayCheckQuery(query: LocationQuery): { psnid: string; set: number | null } {
+export function parsePlayCheckQuery(query: LocationQuery): { psnid: string; set: number | null; saveImport: boolean } {
   const first = (value: LocationQuery[string]) => (Array.isArray(value) ? value[0] : value) ?? ''
   const psnid = first(query.psnid).trim()
   const set = Number(first(query.set))
+  const valid = PSNID.test(psnid) && Number.isInteger(set) && set > 0
   return {
     psnid: PSNID.test(psnid) ? psnid : '',
-    set: PSNID.test(psnid) && Number.isInteger(set) && set > 0 ? set : null,
+    set: valid ? set : null,
+    // A game that carries over saves, opened from the list with them shown: score it anyway.
+    saveImport: valid && first(query.save_import) === '1',
   }
 }
 

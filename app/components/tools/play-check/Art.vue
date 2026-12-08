@@ -9,9 +9,13 @@
  * And on the result:
  * - `editions`: two game cases, an arrow carrying the save from the older one
  *   over to this one (the player also has another edition).
+ * One per point of the warning before the games that carry over saves are shown:
+ * - `carry`: a few trophies spread out, then a tall burst all at once.
+ * - `standsOut`: the three-level verdict scale, marked at the far (rose) end.
+ * - `notCheating`: a shield with a tick.
  */
 withDefaults(defineProps<{
-  kind: 'reference' | 'basis' | 'coverage' | 'feedback' | 'editions'
+  kind: 'reference' | 'basis' | 'coverage' | 'feedback' | 'editions' | 'carry' | 'standsOut' | 'notCheating'
   /** Tile size classes; the drawing scales with it (e.g. `size-10 sm:size-12` on phones). */
   size?: string
 }>(), { size: 'size-12' })
@@ -23,6 +27,9 @@ const TILE: Record<string, string> = {
   feedback: 'bg-emerald-50 ring-emerald-100',
   // Sits on a sky-50 panel, so a white tile.
   editions: 'bg-white ring-sky-200',
+  carry: 'bg-amber-50 ring-amber-100',
+  standsOut: 'bg-rose-50 ring-rose-100',
+  notCheating: 'bg-emerald-50 ring-emerald-100',
 }
 </script>
 
@@ -66,6 +73,36 @@ const TILE: Record<string, string> = {
         <path d="M23.5 39.5h8" class="stroke-sky-300" stroke-width="1.75" />
         <path d="M13 10.5C15 4.5 28 3 32.5 13" class="stroke-amber-500" stroke-width="2" />
         <path d="M33.3 9.9 32.5 13l-2.9-1.3" class="stroke-amber-500" stroke-width="2" />
+      </template>
+
+      <template v-else-if="kind === 'carry'">
+        <!-- Played slowly on the old version, then the save loads and the rest pops at once. -->
+        <rect x="6" y="31" width="4" height="7" rx="1.25" class="fill-amber-200" />
+        <rect x="13" y="29" width="4" height="9" rx="1.25" class="fill-amber-200" />
+        <path d="M21.5 26.5v11.5" class="stroke-amber-300" stroke-width="1.5" stroke-dasharray="1.5 2.5" />
+        <rect x="25" y="17" width="4" height="21" rx="1.25" class="fill-amber-500" />
+        <rect x="30" y="13" width="4" height="25" rx="1.25" class="fill-amber-500" />
+        <rect x="35" y="16" width="4" height="22" rx="1.25" class="fill-amber-500" />
+        <rect x="40" y="19" width="4" height="19" rx="1.25" class="fill-amber-400" />
+        <path d="m32.5 4-3.5 5.5h3.5L30 14" class="stroke-amber-600" stroke-width="1.75" />
+        <path d="M4.5 38.5h40" class="stroke-amber-300" stroke-width="1.75" />
+      </template>
+
+      <template v-else-if="kind === 'standsOut'">
+        <!-- 正常 / 少见 / 与众不同, with the player at the far end. -->
+        <rect x="5" y="30" width="12" height="5" rx="2.5" class="fill-emerald-300" />
+        <rect x="18.5" y="30" width="11" height="5" rx="2.5" class="fill-amber-200" />
+        <rect x="31" y="30" width="12" height="5" rx="2.5" class="fill-rose-300" />
+        <path d="M37 23.5v5" class="stroke-rose-500" stroke-width="1.75" />
+        <circle cx="37" cy="17" r="6.5" class="fill-white stroke-rose-500" stroke-width="1.75" />
+        <path d="m37 13 1 2.9 2.9 1.1-2.9 1.1-1 2.9-1-2.9-2.9-1.1 2.9-1.1Z" class="fill-rose-500" />
+        <path d="M5 40h38" class="stroke-rose-200" stroke-width="1.5" />
+      </template>
+
+      <template v-else-if="kind === 'notCheating'">
+        <path d="M24 7.5 37 12.5V23c0 8-5.5 13.5-13 17-7.5-3.5-13-9-13-17V12.5Z" class="fill-white stroke-emerald-600" stroke-width="1.75" />
+        <path d="M24 12 33 15.5V23c0 5.6-3.6 9.6-9 12.4" class="stroke-emerald-200" stroke-width="1.5" />
+        <path d="m18.5 23.5 4 4 7.5-8" class="stroke-emerald-600" stroke-width="2.25" />
       </template>
 
       <template v-else>

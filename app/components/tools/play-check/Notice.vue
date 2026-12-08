@@ -2,9 +2,9 @@
 import { ScanSearch } from 'lucide'
 
 /**
- * Shown before a browser's first check: a few points to tick, all of them,
- * before the check goes on, each with its own drawing (`Art`). The page
- * remembers the acceptance (`PLAY_CHECK_NOTICE_KEY`), so it is asked once.
+ * Shown before a check: a few points to tick, all of them, before the check
+ * goes on, each with its own drawing (`Art`). The page remembers the
+ * acceptance (`PLAY_CHECK_NOTICE_KEY`) for 15 days, then asks again.
  */
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ accept: [] }>()

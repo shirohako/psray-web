@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, ChevronRight, CircleHelp, Loader, RefreshCw, ScanSearch, Search } from 'lucide'
-import { usePlayCheck, type PlayCheckGames, type PlayCheckResult } from '~/services/playCheck'
+import { usePlayCheck, type PlayCheckGame, type PlayCheckGames, type PlayCheckResult } from '~/services/playCheck'
 import { ApiError } from '~/utils/ApiError'
 
 /**
@@ -34,19 +34,20 @@ const path = (q: Record<string, string | number>) => {
   const search = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString()
   return search ? `/tools/play-check?${search}` : '/tools/play-check'
 }
-const gameLink = (id: number) => path({ psnid: query.value.psnid, set: id })
+// A game that carries over saves keeps `save_import=1` in its link, so its result is scored (with a warning).
+const gameLink = (game: PlayCheckGame) => path({ psnid: query.value.psnid, set: game.trophy_set.id, ...(game.save_import ? { save_import: 1 } : {}) })
 const listLink = computed(() => path({ psnid: query.value.psnid }))
 
-// The notice before this browser's first check (`ToolsPlayCheckNotice`).
-// Remembered in localStorage; where storage is blocked (private modes) it is
-// asked again on the next visit.
+// The notice before a check (`ToolsPlayCheckNotice`). Accepting it keeps it
+// away for 15 days (`playCheckNoticeValid`), remembered in localStorage; where
+// storage is blocked (private modes) it is asked again on the next visit.
 const noticeOpen = ref(false)
 const noticeAccepted = ref(false)
 
 function hasAcceptedNotice() {
   if (noticeAccepted.value) return true
   try {
-    noticeAccepted.value = localStorage.getItem(PLAY_CHECK_NOTICE_KEY) === PLAY_CHECK_NOTICE_VERSION
+    noticeAccepted.value = playCheckNoticeValid(localStorage.getItem(PLAY_CHECK_NOTICE_KEY), Date.now())
   }
   catch { /* storage blocked */ }
   return noticeAccepted.value
@@ -56,7 +57,7 @@ function acceptNotice() {
   noticeAccepted.value = true
   noticeOpen.value = false
   try {
-    localStorage.setItem(PLAY_CHECK_NOTICE_KEY, PLAY_CHECK_NOTICE_VERSION)
+    localStorage.setItem(PLAY_CHECK_NOTICE_KEY, playCheckNoticeStamp(Date.now()))
   }
   catch { /* storage blocked */ }
   onSubmit()
@@ -131,7 +132,11 @@ function failure(error: unknown): Failure {
  * numbering runs on across pages (page 2 starts at 21). `supported` is how
  * many games the tool can check site-wide (null if the API didn't say).
  */
-type GameList = PlayCheckGames & { total: number; page: number; pages: number; first: number; supported: number | null; language: string }
+type GameList = PlayCheckGames & {
+  total: number; page: number; pages: number; first: number; supported: number | null; language: string
+  /** Loaded with the games that carry over saves; `saveImportTotal` of them exist, `checkable` games are the rest. */
+  saveImport: boolean; saveImportTotal: number; checkable: number
+}
 
 // One loader per view; `generation` drops a response that a newer request has
 // already replaced (typing a new ID while the old one is still loading).
@@ -167,15 +172,43 @@ async function load<T>(request: () => Promise<T>, apply: (value: T) => void) {
 /** The page of the games list last asked for; a retry or a language change reloads it. */
 let gamesPage = 1
 
+// Games that carry over saves are left out of the list; the switch above the list
+// shows them. Off by default and kept only in this page's state: every switch-on
+// asks first (`ToolsPlayCheckSaveImportNotice`), and a reload or another player
+// turns it off again.
+const saveImport = ref(false)
+const saveImportNoticeOpen = ref(false)
+
+function toggleSaveImport() {
+  if (!saveImport.value) {
+    saveImportNoticeOpen.value = true
+    return
+  }
+  saveImport.value = false
+  void loadGames(1)
+}
+
+function confirmSaveImport() {
+  saveImportNoticeOpen.value = false
+  saveImport.value = true
+  void loadGames(1)
+}
+
 function loadGames(page = 1) {
   const psnid = query.value.psnid
   const language = acceptLanguage.value
+  const withSaveImport = saveImport.value
   gamesPage = page
-  return load(() => playCheck.games(psnid, page), ({ data, meta }) => {
+  return load(() => playCheck.games(psnid, page, withSaveImport), ({ data, meta }) => {
     // Past the last page (games dropped out since the pager was drawn): go to the first.
     if (data.games.length === 0 && page > 1) return void loadGames(1)
     const first = (page - 1) * (meta?.per_page ?? data.games.length) + 1
-    games.value = { ...data, total: meta?.total ?? data.games.length, page, pages: Math.max(1, meta?.total_pages ?? 1), first, supported: meta?.supported_total ?? null, language }
+    const total = meta?.total ?? data.games.length
+    const saveImportTotal = meta?.save_import_total ?? 0
+    games.value = {
+      ...data, total, page, pages: Math.max(1, meta?.total_pages ?? 1), first, supported: meta?.supported_total ?? null, language,
+      saveImport: withSaveImport, saveImportTotal, checkable: withSaveImport ? total - saveImportTotal : total,
+    }
   })
 }
 
@@ -190,7 +223,7 @@ function loadResult() {
   const { psnid, set } = query.value
   if (!set) return
   result.value = null
-  return load(() => playCheck.check(psnid, set), (value) => { result.value = value })
+  return load(() => playCheck.check(psnid, set, query.value.saveImport), (value) => { result.value = value })
 }
 
 function refresh() {
@@ -207,6 +240,7 @@ function refresh() {
   const list = games.value
   if (list?.user.psnid.toLowerCase() !== psnid.toLowerCase()) {
     games.value = null
+    saveImport.value = false   // another player starts with the games that carry over saves hidden
     return loadGames(1)
   }
   // Back from one of the games: keep the page as it was (and where the reader
@@ -219,7 +253,7 @@ function refresh() {
 onMounted(() => {
   // The first run is the page opening; Vue hands it `[]` as the old values, not undefined.
   let opening = true
-  watch([() => query.value.psnid, () => query.value.set, acceptLanguage], ([, set], [, previousSet]) => {
+  watch([() => query.value.psnid, () => query.value.set, acceptLanguage, () => query.value.saveImport], ([, set], [, previousSet]) => {
     // Entering a game: from the list, another game, back/forward, or a link opened afresh.
     const entering = set !== null && (opening || set !== previousSet)
     if (entering) {
@@ -351,7 +385,7 @@ const criteriaLabel = computed(() => [supportedText.value, t('playCheck.games.cr
           <div class="min-w-0 flex-1">
             <AppLink :to="`/p/${games.user.psnid}`" class="truncate text-sm font-semibold text-slate-900 hover:underline">{{ games.user.psnid }}</AppLink>
             <p class="flex items-center gap-1 text-xs text-slate-500">
-              {{ $t('playCheck.games.heading', { count: games.total }) }}
+              {{ $t('playCheck.games.heading', { count: games.checkable }) }}
               <Tooltip placement="bottom">
                 <button
                   type="button"
@@ -371,15 +405,51 @@ const criteriaLabel = computed(() => [supportedText.value, t('playCheck.games.cr
               </Tooltip>
             </p>
           </div>
-          <!-- Heads the column of totals below (each box names itself "total" to screen readers): centred over the boxes, which end where the row's chevron begins. -->
-          <span v-if="games.games.length" class="mr-7 min-w-18 self-end whitespace-nowrap text-center text-[11px] text-slate-400" aria-hidden="true">{{ $t('playCheck.games.lowerIsBetter') }}</span>
         </header>
+        <!-- The switch for the games that carry over saves, and the heading of the column of
+             totals below (each box names itself "total" to screen readers): centred over the
+             boxes, which end where the row's chevron begins. The switch is always there; with
+             none of these games it reads 0 and can't be turned on (only off, if it already is). -->
+        <div class="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-2">
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="saveImport"
+            :disabled="loading || (!saveImport && !games.saveImportTotal)"
+            class="inline-flex min-w-0 items-center gap-2 rounded-md text-xs font-medium text-slate-600 transition enabled:hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-60"
+            @click="toggleSaveImport"
+          >
+            <span class="relative h-5 w-9 shrink-0 rounded-full transition-colors" :class="saveImport ? 'bg-slate-900' : 'bg-slate-300'">
+              <span class="absolute top-0.5 size-4 rounded-full bg-white shadow transition-all" :class="saveImport ? 'left-4.5' : 'left-0.5'" />
+            </span>
+            <span class="min-w-0 text-left">{{ $t('playCheck.games.saveImport.toggle') }}</span>
+            <span class="inline-flex h-4.5 shrink-0 items-center rounded-full bg-slate-200/80 px-1.5 text-[11px] font-semibold tabular-nums text-slate-600">{{ fmt(games.saveImportTotal) }}</span>
+          </button>
+          <!-- What these games are: outside the switch, so a tap here doesn't flip it. -->
+          <Tooltip placement="bottom">
+            <button
+              type="button"
+              class="-ml-1 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              :aria-label="$t('playCheck.games.saveImport.help')"
+              @click="($event.currentTarget as HTMLButtonElement).focus()"
+            >
+              <LucideIcon :icon="CircleHelp" class="size-3.5" />
+            </button>
+            <template #content>
+              <span class="block leading-5 font-normal">{{ $t('playCheck.games.saveImport.help') }}</span>
+            </template>
+          </Tooltip>
+          <span v-if="games.games.length" class="mr-7 ml-auto flex min-w-18 shrink-0 flex-col items-center text-center" aria-hidden="true">
+            <span class="text-[11px] leading-4 font-medium text-slate-500">{{ $t('playCheck.games.scoreHeading') }}</span>
+            <span class="whitespace-nowrap text-[10px] leading-3.5 text-slate-400">{{ $t('playCheck.games.lowerIsBetter') }}</span>
+          </span>
+        </div>
         <p v-if="games.games.length === 0" class="px-4 py-8 text-center text-sm leading-6 text-slate-500">
           {{ $t('playCheck.games.empty', { count: platinumGoal }) }}
         </p>
         <ul v-else class="divide-y divide-slate-100 transition-opacity" :class="{ 'opacity-50': loading }">
           <li v-for="(game, index) in games.games" :key="game.trophy_set.id">
-            <AppLink :to="gameLink(game.trophy_set.id)" class="group flex items-center gap-3 px-4 py-2.5 transition hover:bg-slate-50">
+            <AppLink :to="gameLink(game)" class="group flex items-center gap-3 px-4 py-2.5 transition hover:bg-slate-50">
               <!-- The game's place in the list, like the trophy numbers in a result's timeline. -->
               <span class="w-8 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-400">#{{ games.first + index }}</span>
               <div class="relative flex h-11 w-20 shrink-0 items-center justify-center">
@@ -394,6 +464,10 @@ const criteriaLabel = computed(() => [supportedText.value, t('playCheck.games.cr
                     class="inline-flex h-4 items-center rounded px-1.5 text-[10px] font-bold leading-none"
                     :class="platformBadgeClass(platform)"
                   >{{ platformLabel(platform) }}</span>
+                  <span
+                    v-if="game.save_import"
+                    class="inline-flex items-center rounded bg-amber-50 px-1.5 py-px text-[10px] font-semibold leading-3.5 text-amber-700 ring-1 ring-inset ring-amber-200"
+                  >{{ $t('playCheck.games.saveImport.tag') }}</span>
                   <span class="tabular-nums">{{ game.progress }}%</span>
                   <LocalTime :value="game.last_earned_at" format="day" class="text-slate-400" />
                 </div>
@@ -408,6 +482,7 @@ const criteriaLabel = computed(() => [supportedText.value, t('playCheck.games.cr
         </div>
       </section>
       <div v-else class="h-48 animate-pulse rounded-lg border border-slate-200 bg-white" />
+      <ToolsPlayCheckSaveImportNotice v-model:open="saveImportNoticeOpen" @confirm="confirmSaveImport" />
     </div>
 
     <ToolsFeedbackCard tool="playCheck" class="mt-4" />

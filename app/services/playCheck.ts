@@ -112,16 +112,21 @@ export interface PlayCheckResult {
     version: number
     reference_count: number
     burst_rate: number
-    /** Patterns in the model per dimension; `null` unless the model is ready. */
+    /** Patterns in the model per dimension; `null` when the model has none (too few reference players). */
     rule_counts: Record<PlayCheckDimension, number> | null
     /**
      * Reference platinum holders' own total deductions: `share` of them are at
-     * or below `score` (`share` 1 is the highest). `null` unless the model is ready.
+     * or below `score` (`share` 1 is the highest). `null` when the model has no patterns.
      */
     score_quantiles: { share: number, score: number }[] | null
     built_at: string | null
   } | null
   hints: PlayCheckHint[]
+  /**
+   * A game that carries over saves, normally not checked: scored only when
+   * asked (`check(…, true)`), and then the result says it isn't reliable.
+   */
+  save_import: boolean
   /**
    * The published save transfer entry the set belongs to (any tier), for a link
    * to `/tools/save-transfer#st-{id}`; `null` when it's in none. `excluded`:
@@ -156,6 +161,8 @@ export interface PlayCheckGame {
   /** Below 100 when DLC trophies are missing; the platinum is always there. */
   progress: number
   last_earned_at: string | null
+  /** Carries over saves: listed only when asked for, and its verdict isn't reliable. */
+  save_import: boolean
   /**
    * Total deduction and verdict, the same as opening the game gives. `null`
    * only if the player has no timestamped trophies there.
@@ -173,20 +180,26 @@ export interface PlayCheckGames {
 export interface PlayCheckGamesMeta {
   page: number
   per_page: number
-  /** This player's games that can be checked. */
+  /** This player's games in the list (with `saveImport`, the games that carry over saves too). */
   total: number
   total_pages: number
   /** Trophy sets the tool can check site-wide (a ready model). */
   supported_total: number
+  /** This player's games that carry over saves and can be listed on request; sent either way. */
+  save_import_total: number
 }
 
 export function usePlayCheck() {
   const { get, raw } = useApi()
 
   return {
-    games: (psnid: string, page = 1) =>
-      raw.get<PlayCheckGames, PlayCheckGamesMeta>(`/play-check/${encodeURIComponent(psnid)}/games`, { query: { page } }),
-    check: (psnid: string, trophySetId: number) =>
-      get<PlayCheckResult>(`/play-check/${encodeURIComponent(psnid)}/${trophySetId}`),
+    /** `saveImport`: also list the games that carry over saves (normally left out). */
+    games: (psnid: string, page = 1, saveImport = false) =>
+      raw.get<PlayCheckGames, PlayCheckGamesMeta>(`/play-check/${encodeURIComponent(psnid)}/games`, {
+        query: saveImport ? { page, save_import: 1 } : { page },
+      }),
+    /** `saveImport`: score a game that carries over saves too (normally `status: 'save_import'`). */
+    check: (psnid: string, trophySetId: number, saveImport = false) =>
+      get<PlayCheckResult>(`/play-check/${encodeURIComponent(psnid)}/${trophySetId}`, saveImport ? { query: { save_import: 1 } } : undefined),
   }
 }

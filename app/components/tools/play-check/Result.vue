@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeft, ChevronRight, CircleSlash, Info, Trophy } from 'lucide'
+import { ArrowRightLeft, ChevronRight, CircleSlash, Info, TriangleAlert, Trophy } from 'lucide'
 import type { PlayCheckHint, PlayCheckResult } from '~/services/playCheck'
 
 /**
@@ -147,6 +147,24 @@ const FLAG_BAR = { none: 'bg-transparent', weak: 'bg-amber-400', strong: 'bg-ros
         </AppLink>
       </div>
     </header>
+
+    <!-- A game that carries over saves, scored only because the reader asked (the list's
+         switch): say up front that a carried-over save almost always stands out. -->
+    <div v-if="scored && result.save_import" class="border-b border-slate-100 p-4 sm:px-5">
+      <div class="flex gap-2.5 rounded-lg bg-amber-50 px-3.5 py-3 text-sm leading-6 text-amber-900 ring-1 ring-inset ring-amber-200">
+        <LucideIcon :icon="TriangleAlert" class="mt-1 size-4 shrink-0 text-amber-600" />
+        <div class="min-w-0">
+          <p>{{ $t('playCheck.saveImportNotice') }}</p>
+          <AppLink
+            v-if="result.save_transfer"
+            :to="`/tools/save-transfer#${saveTransferAnchor(result.save_transfer.id)}`"
+            class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:underline"
+          >
+            <LucideIcon :icon="ArrowRightLeft" class="size-3.5" />{{ $t('playCheck.saveTransferLink') }}
+          </AppLink>
+        </div>
+      </div>
+    </div>
 
     <!-- Not scored: say why. -->
     <div v-if="!scored" class="flex items-start gap-3 border-b border-slate-100 p-4 text-sm leading-6 text-slate-600">

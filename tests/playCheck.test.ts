@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { flagLevel, formatPoints, isPsnid, parsePlayCheckQuery, sharePercent } from '~/utils/playCheck'
+import { flagLevel, formatPoints, isPsnid, parsePlayCheckQuery, PLAY_CHECK_NOTICE_DAYS, playCheckNoticeStamp, playCheckNoticeValid, sharePercent } from '~/utils/playCheck'
 
 describe('parsePlayCheckQuery', () => {
   it('reads the player and the trophy set', () => {
-    expect(parsePlayCheckQuery({ psnid: 'Veffe_XD', set: '5638' })).toEqual({ psnid: 'Veffe_XD', set: 5638 })
+    expect(parsePlayCheckQuery({ psnid: 'Veffe_XD', set: '5638' })).toEqual({ psnid: 'Veffe_XD', set: 5638, saveImport: false })
   })
 
   it('trims the PSN ID and takes the first of repeated values', () => {
-    expect(parsePlayCheckQuery({ psnid: [' player-1 ', 'other'], set: ['12', '13'] })).toEqual({ psnid: 'player-1', set: 12 })
+    expect(parsePlayCheckQuery({ psnid: [' player-1 ', 'other'], set: ['12', '13'] })).toEqual({ psnid: 'player-1', set: 12, saveImport: false })
   })
 
   it('drops a malformed PSN ID, and the set with it', () => {
-    expect(parsePlayCheckQuery({ psnid: 'a b', set: '5638' })).toEqual({ psnid: '', set: null })
-    expect(parsePlayCheckQuery({ psnid: 'ab', set: '5638' })).toEqual({ psnid: '', set: null })
-    expect(parsePlayCheckQuery({ psnid: 'x'.repeat(17) })).toEqual({ psnid: '', set: null })
+    expect(parsePlayCheckQuery({ psnid: 'a b', set: '5638' })).toEqual({ psnid: '', set: null, saveImport: false })
+    expect(parsePlayCheckQuery({ psnid: 'ab', set: '5638' })).toEqual({ psnid: '', set: null, saveImport: false })
+    expect(parsePlayCheckQuery({ psnid: 'x'.repeat(17) })).toEqual({ psnid: '', set: null, saveImport: false })
   })
 
   it('drops a set that is not a positive integer', () => {
@@ -21,6 +21,12 @@ describe('parsePlayCheckQuery', () => {
       expect(parsePlayCheckQuery({ psnid: 'player', set }).set).toBeNull()
     }
     expect(parsePlayCheckQuery({ psnid: 'player' }).set).toBeNull()
+  })
+
+  it('scores a game that carries over saves only with save_import=1 and a set', () => {
+    expect(parsePlayCheckQuery({ psnid: 'player', set: '12266', save_import: '1' }).saveImport).toBe(true)
+    expect(parsePlayCheckQuery({ psnid: 'player', set: '12266', save_import: 'yes' }).saveImport).toBe(false)
+    expect(parsePlayCheckQuery({ psnid: 'player', save_import: '1' }).saveImport).toBe(false)
   })
 })
 
@@ -60,5 +66,25 @@ describe('flagLevel', () => {
     expect(flagLevel(1.5)).toBe('weak')
     expect(flagLevel(3)).toBe('strong')
     expect(flagLevel(5)).toBe('strong')
+  })
+})
+
+describe('playCheckNoticeValid', () => {
+  const day = 86_400_000
+  const now = Date.UTC(2026, 11, 8)
+
+  it('keeps an accepted notice for 15 days, then asks again', () => {
+    expect(PLAY_CHECK_NOTICE_DAYS).toBe(15)
+    const accepted = playCheckNoticeStamp(now)
+    expect(playCheckNoticeValid(accepted, now)).toBe(true)
+    expect(playCheckNoticeValid(accepted, now + 15 * day - 1)).toBe(true)
+    expect(playCheckNoticeValid(accepted, now + 15 * day)).toBe(false)
+  })
+
+  it('asks again for nothing stored, the old forever value, another version or a time ahead', () => {
+    expect(playCheckNoticeValid(null, now)).toBe(false)
+    expect(playCheckNoticeValid('1', now)).toBe(false)
+    expect(playCheckNoticeValid(`0:${now}`, now)).toBe(false)
+    expect(playCheckNoticeValid(playCheckNoticeStamp(now + day), now)).toBe(false)
   })
 })

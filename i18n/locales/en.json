@@ -2259,7 +2259,33 @@
     "games": {
       "heading": "Games to check: {count}",
       "empty": "No games to check. Covered are games the player has a platinum for on PSRay, with at least {count} platinum holders, that can't carry over saves; hidden games and games with missing timestamps are left out.",
-      "lowerIsBetter": "Lower is better",
+      "scoreHeading": "Deductions",
+      "lowerIsBetter": "lower is better",
+      "saveImport": {
+        "toggle": "Show games that carry over saves",
+        "tag": "Save carry-over",
+        "help": "Games that can take a save from an older version (such as PS4) and unlock trophies in a batch when it loads: the ones on the save transfer auto-pop list, and games where many platinum holders unlocked a batch of trophies within a minute. They’re normally left out; shown, their results are for reference only.",
+        "dialog": {
+          "title": "Show games that carry over saves?",
+          "lead": "These games are normally left out. Before you show them:",
+          "items": {
+            "carry": {
+              "title": "Trophies pop at once after a transfer",
+              "body": "These games can take a save from an older version (such as PS4), and many players unlock a whole batch of trophies the moment it loads."
+            },
+            "standsOut": {
+              "title": "Almost always rated “Stands out”",
+              "body": "Results follow the players who didn’t carry a save over, so a record with a carried-over save is almost always rated “Stands out”."
+            },
+            "notCheating": {
+              "title": "Not a sign of cheating",
+              "body": "It only means the trophies came with the save. Records without a carried-over save are judged as usual."
+            }
+          },
+          "note": "Reloading the page hides them again; you’ll see this every time you turn them on.",
+          "confirm": "Show anyway"
+        }
+      },
       "criteria": {
         "supported": "PSRay can check {count} games so far.",
         "intro": "This player's count includes only games that meet all of these:",
@@ -2277,7 +2303,7 @@
     "failed": "The check didn't go through. Please try again later.",
     "notice": {
       "title": "Before you check",
-      "lead": "Before your first check, please confirm the following.",
+      "lead": "Before you check, please confirm the following.",
       "reference": {
         "title": "For reference only",
         "body": "A result is not a verdict. Please don't take it too seriously."
@@ -2298,7 +2324,8 @@
       "progress": "{checked} of {total} confirmed",
       "continue": "Continue"
     },
-    "saveTransferLink": "How saves carry over in this game"
+    "saveTransferLink": "How saves carry over in this game",
+    "saveImportNotice": "This game can carry over saves and is normally not checked. The result below follows the players who didn’t carry a save over, so a record with a carried-over save is almost always rated “Stands out”. That doesn’t mean cheating."
   },
   "saveTransfer": {
     "title": "Save transfer auto-pop",
