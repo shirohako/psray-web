@@ -51,14 +51,19 @@ const importOpen = ref(false)
 const igdbQuery = ref('')
 const igdbResults = ref<AdminIgdbSearchResult[]>([])
 const igdbSearching = ref(false)
+/** The last search finished and found nothing. */
+const igdbEmpty = ref(false)
 const importing = ref<number | null>(null)
 const importError = ref<any>(null)
 async function searchIgdb() {
   if (!igdbQuery.value.trim()) return
   igdbSearching.value = true
+  igdbEmpty.value = false
   importError.value = null
   try {
-    igdbResults.value = await api.get<AdminIgdbSearchResult[]>('/games/igdb/search', { q: igdbQuery.value.trim(), limit: 10 })
+    // Same-named entries (original, remaster, port) are common, so ask for more than one screenful.
+    igdbResults.value = await api.get<AdminIgdbSearchResult[]>('/games/igdb/search', { q: igdbQuery.value.trim(), limit: 30 })
+    igdbEmpty.value = !igdbResults.value.length
   } catch (e) {
     importError.value = e
   } finally {
@@ -83,6 +88,7 @@ function openImport() {
   importOpen.value = true
   igdbQuery.value = ''
   igdbResults.value = []
+  igdbEmpty.value = false
   importError.value = null
 }
 </script>
@@ -148,7 +154,7 @@ function openImport() {
       <form class="flex gap-2" @submit.prevent="searchIgdb">
         <label class="flex h-8 flex-1 items-center gap-2 rounded-md border border-slate-200 px-2.5 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/10">
           <LucideIcon :icon="Search" class="size-3.5 text-slate-400" />
-          <input v-model="igdbQuery" class="flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400" placeholder="游戏名（只搜 PlayStation 平台）" autofocus />
+          <input v-model="igdbQuery" class="flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400" placeholder="游戏名、IGDB 网址或 #IGDB ID" autofocus />
         </label>
         <button type="submit" class="admin-button admin-primary" :disabled="igdbSearching || !igdbQuery.trim()">{{ igdbSearching ? '搜索中…' : '搜索' }}</button>
       </form>
@@ -171,7 +177,8 @@ function openImport() {
           </button>
         </li>
       </ul>
-      <p v-if="!igdbResults.length && !igdbSearching" class="text-xs text-slate-400">导入时一并带上封面、简介、本地化名称、别名和全部平台的发售信息。</p>
+      <p v-if="igdbEmpty" class="text-xs text-slate-500">IGDB 上没有找到。按名称只搜 PlayStation 平台；其他情况请粘贴游戏的 IGDB 网址。</p>
+      <p v-else-if="!igdbResults.length && !igdbSearching" class="text-xs text-slate-400">导入时一并带上封面、简介、本地化名称、别名和全部平台的发售信息。</p>
     </div>
   </Dialog>
 </template>
