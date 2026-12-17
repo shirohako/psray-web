@@ -163,11 +163,45 @@ export function overrideSummary(overrides: readonly AdminTrophySetOverride[]): s
   return labels
 }
 
+/**
+ * Short Chinese names for PSN's languages: a region only where PSN has more
+ * than one variant of the language (`fr-CA → 法语（加拿大）`, but `de-DE → 德语`).
+ */
+const ADMIN_LANGUAGE_NAMES: Record<string, string> = {
+  'ja-JP': '日语',
+  'en-US': '英语（美）',
+  'en-GB': '英语（英）',
+  'zh-Hans': '简体中文',
+  'zh-Hant': '繁体中文',
+  'ko-KR': '韩语',
+  'fr-FR': '法语',
+  'fr-CA': '法语（加拿大）',
+  'es-ES': '西班牙语',
+  'es-419': '西班牙语（拉美）',
+  'de-DE': '德语',
+  'it-IT': '意大利语',
+  'ru-RU': '俄语',
+  'nl-NL': '荷兰语',
+  'pt-PT': '葡萄牙语',
+  'pt-BR': '葡萄牙语（巴西）',
+  'fi-FI': '芬兰语',
+  'sv-SE': '瑞典语',
+  'da-DK': '丹麦语',
+  'nb-NO': '挪威语',
+  'pl-PL': '波兰语',
+  'tr-TR': '土耳其语',
+  'ar-AE': '阿拉伯语',
+  'cs-CZ': '捷克语',
+  'hu-HU': '匈牙利语',
+  'el-GR': '希腊语',
+  'ro-RO': '罗马尼亚语',
+  'th-TH': '泰语',
+}
+
 /** A PSN language code in Chinese for the admin, e.g. `zh-Hant → 繁体中文`; the raw code when unknown. */
 export function adminLanguageName(code: string | null | undefined): string {
   if (!code) return '默认语言'
-  const known: Record<string, string> = { 'zh-Hans': '简体中文', 'zh-Hant': '繁体中文', 'en-US': '英语（美国）', 'en-GB': '英语（英国）', 'ja-JP': '日语', 'ko-KR': '韩语' }
-  if (known[code]) return known[code]
+  if (ADMIN_LANGUAGE_NAMES[code]) return ADMIN_LANGUAGE_NAMES[code]
   try {
     return new Intl.DisplayNames(['zh-Hans'], { type: 'language' }).of(code) ?? code
   } catch {

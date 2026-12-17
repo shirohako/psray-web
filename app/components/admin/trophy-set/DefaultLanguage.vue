@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Languages, Lock, Save, WandSparkles } from 'lucide'
+import { CircleHelp, Lock, Save, WandSparkles } from 'lucide'
 import type { AdminTrophySetDetail } from '~/types/admin'
 import { adminLanguageName } from '~/utils/adminTrophySet'
 
@@ -63,34 +63,28 @@ function handBack() {
 
 <template>
   <section class="admin-panel">
-    <header class="admin-panel-head">
+    <div class="flex flex-wrap items-center gap-2 px-4 py-2.5">
       <h2 class="admin-panel-title">默认语言</h2>
-      <div class="flex flex-wrap items-center gap-2">
+      <Tooltip placement="bottom">
+        <span tabindex="0" aria-label="说明" class="inline-flex cursor-help rounded-full text-slate-400 hover:text-slate-600"><LucideIcon :icon="CircleHelp" class="size-3.5" /></span>
+        <template #content>
+          <template v-if="manual">人工指定：重新抓取翻译时沿用；PSN 出了这门语言的单独翻译时作废。</template>
+          <template v-else>PSN 不带语言时给的文字（基表里的标题、奖杯名）是哪种语言，抓取翻译时自动判断；判断错了可以在这里改。</template>
+          <template v-if="translated.length"><br>有单独官方翻译的语言不在列表里（{{ translated.join('、') }}）。</template>
+        </template>
+      </Tooltip>
+      <select v-model="picked" class="admin-input w-44" aria-label="默认语言" :disabled="busy">
+        <option value="" disabled>{{ current ? '选择语言' : '未知，选择语言' }}</option>
+        <option v-for="option in options" :key="option.code" :value="option.code" :title="option.code">{{ option.label }}</option>
+      </select>
+      <span v-if="manual" class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-px text-[11px] font-semibold text-amber-700"><LucideIcon :icon="Lock" class="size-3" />人工指定</span>
+      <span v-else class="admin-count">自动判断</span>
+      <div class="ml-auto flex flex-wrap items-center gap-2">
         <button v-if="manual" type="button" class="admin-button" :disabled="busy" @click="handBack"><LucideIcon :icon="WandSparkles" class="size-3.5" />交还自动判断</button>
-      </div>
-    </header>
-    <div class="space-y-3 px-4 py-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <LucideIcon :icon="Languages" class="size-4 shrink-0 text-slate-400" />
-        <span class="text-[13px] font-semibold text-slate-900">{{ current ? adminLanguageName(current) : '未知' }}</span>
-        <span v-if="current" class="admin-count font-mono">{{ current }}</span>
-        <span v-if="manual" class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-px text-[11px] font-semibold text-amber-700"><LucideIcon :icon="Lock" class="size-3" />人工指定</span>
-        <span v-else class="rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-600">自动判断</span>
-        <span class="text-xs text-slate-500">
-          <template v-if="manual">重新抓取翻译时沿用；PSN 出了这门语言的单独翻译时作废。</template>
-          <template v-else>PSN 不带语言时给的文字（基表里的标题、奖杯名）是哪种语言，抓取翻译时自动判断。</template>
-        </span>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <select v-model="picked" class="admin-input w-60" aria-label="默认语言" :disabled="busy">
-          <option value="" disabled>选择语言</option>
-          <option v-for="option in options" :key="option.code" :value="option.code">{{ option.label }}（{{ option.code }}）</option>
-        </select>
-        <button type="button" class="admin-button" :disabled="!canSave" @click="save">
-          <LucideIcon :icon="Save" class="size-3.5" />{{ picked && picked === current ? '锁定为人工指定' : '改为默认语言' }}
+        <button v-if="canSave" type="button" class="admin-button" @click="save">
+          <LucideIcon :icon="picked === current ? Lock : Save" class="size-3.5" />{{ picked === current ? '锁定' : '改为默认语言' }}
         </button>
       </div>
-      <p v-if="translated.length" class="text-xs text-slate-400">有单独官方翻译的语言不能选：{{ translated.join('、') }}。</p>
     </div>
     <p v-if="notice" class="border-t border-slate-100 px-4 py-2 text-xs text-emerald-700">{{ notice }}</p>
     <AdminError :error="error" class="mx-4 mb-3" />

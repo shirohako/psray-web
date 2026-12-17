@@ -138,7 +138,8 @@ function cancelKey(key: TextKey) {
 const counts = computed(() => overrideCounts(detail.value?.overrides ?? []))
 const tabs = computed(() => (detail.value?.languages ?? [{ language_code: '', psn_language: detail.value?.default_language ?? null, is_default: true }]).map(l => ({
   code: l.language_code,
-  label: l.is_default ? `默认（${adminLanguageName(l.psn_language)}）` : adminLanguageName(l.language_code),
+  label: adminLanguageName(l.is_default ? l.psn_language : l.language_code),
+  isDefault: l.is_default,
   count: counts.value[l.language_code] ?? 0,
 })))
 // Region tags don't depend on the language, so a pending change to them survives the switch.
@@ -362,6 +363,7 @@ const refreshChanged = computed(() => {
         <div class="admin-utabs" role="tablist" aria-label="语言">
           <button v-for="tab in tabs" :key="tab.code" type="button" role="tab" class="admin-utab" :aria-selected="!manualLanguage && tab.code === language" @click="switchLanguage(tab.code)">
             {{ tab.label }}
+            <span v-if="tab.isDefault" class="admin-count">默认</span>
             <span v-if="tab.count" class="rounded-full bg-amber-50 px-1.5 py-px text-[11px] font-semibold text-amber-700">{{ tab.count }}</span>
           </button>
           <button v-for="tab in manualTabs" :key="`manual-${tab.code}`" type="button" role="tab" class="admin-utab" :aria-selected="manualLanguage === tab.code" @click="openManual(tab.code)">
