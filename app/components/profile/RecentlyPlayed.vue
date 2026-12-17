@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from 'lucide'
 import type { PlayedTrophySet } from '~/services/profile'
-import { ApiError } from '~/utils/ApiError'
 import { recentlyPlayedPath } from '~/utils/recentlyPlayedSearch'
 
 const props = defineProps<{ psnid: string; page: number; query: string }>()
@@ -32,7 +31,8 @@ const recent = computed(() => res.value?.data ?? [])
 const totalPages = computed(() => res.value?.meta?.total_pages ?? 1)
 const canCollapse = computed(() => recent.value.length > 4)
 const isSearching = computed(() => Boolean(props.query))
-const apiValidationFailed = computed(() => error.value instanceof ApiError && error.value.status === 422)
+// The search was rejected (422). `error` is a Nuxt error, not an ApiError: go by its status.
+const apiValidationFailed = computed(() => (error.value as { statusCode?: number } | null | undefined)?.statusCode === 422)
 
 // Phones fold a long list down to its first rows, animating the height as it
 // opens and closes. Denser rows fold shorter.
