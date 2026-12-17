@@ -1,16 +1,20 @@
 import type { UseFetchOptions } from '#app'
 import type { ApiMeta, ApiSuccess } from '~/types/api'
+import { keepApiStatus } from '~/utils/ApiError'
 
 /**
  * SSR-friendly, declarative data fetching for the PSRay API.
  *
  * Wraps Nuxt's `useFetch` with our configured `$api` client, so it inherits
- * auth, `X-Request-Id`, and {@link ApiError} normalization, while gaining
+ * auth and `X-Request-Id`, while gaining
  * SSR hydration dedup, payload transfer, caching keys, `refresh()`, and the
  * reactive `{ data, pending, error, status }` refs.
  *
  * Use this in `<script setup>` / page setup for data the page renders.
  * For mutations and event handlers (login, submit, delete) use `useApi()`.
+ *
+ * `error` is a Nuxt error carrying the API's HTTP status as `statusCode`, not an
+ * {@link ApiError}: check the status, not `instanceof`.
  *
  * By default it unwraps to the `data` payload. Need pagination `meta`? Use
  * {@link useApiFetchRaw}, which keeps the full `{ data, meta }` envelope.
@@ -26,9 +30,8 @@ export function useApiFetch<T>(
   url: string | (() => string),
   options?: UseFetchOptions<ApiSuccess<T>, T>,
 ) {
-  const { $api } = useNuxtApp()
   return useFetch(url, {
-    $fetch: $api as typeof $fetch,
+    $fetch: pageFetch(),
     transform: (res: ApiSuccess<T>) => res.data,
     ...options,
     watch: withLanguageWatch(options?.watch),
@@ -48,12 +51,17 @@ export function useApiFetchRaw<T, M = ApiMeta>(
   url: string | (() => string),
   options?: UseFetchOptions<ApiSuccess<T, M>>,
 ) {
-  const { $api } = useNuxtApp()
   return useFetch(url, {
-    $fetch: $api as typeof $fetch,
+    $fetch: pageFetch(),
     ...options,
     watch: withLanguageWatch(options?.watch),
   })
+}
+
+/** The `$api` client for `useFetch`, keeping the API's status (see {@link keepApiStatus}). */
+function pageFetch() {
+  const { $api } = useNuxtApp()
+  return ((request, options) => keepApiStatus($api(request, options))) as typeof $fetch
 }
 
 /**

@@ -82,3 +82,23 @@ export class ApiError extends Error {
     return out
   }
 }
+
+/**
+ * Pass a request through, turning an {@link ApiError} into a Nuxt error with
+ * the same status. For requests a page renders from (`useFetch` /
+ * `useAsyncData`); event handlers keep the ApiError, to branch on its `code`.
+ *
+ * In a production server render, Nuxt (since 4.7) replaces every error it
+ * doesn't recognise with a bare 500, so as not to leak internals. Only
+ * `createError()` errors and ofetch's own keep their status. An ApiError is
+ * neither: without this, the API's 404 reaches the page as a 500. `nuxt dev`
+ * skips the replacing, so it doesn't show there.
+ */
+export async function keepApiStatus<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request
+  }
+  catch (error) {
+    throw error instanceof ApiError ? createError(error) : error
+  }
+}

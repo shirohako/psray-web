@@ -51,7 +51,7 @@ const { data, status, error } = await useAsyncData('leaderboard', async () => {
   if (reuse?.key === stateKey(state.value)) return reuse.response
 
   const player = route.query.page ? null : readNavState('leaderboardPlayer')
-  const response = await board.value.fetch({ page: state.value.page, registeredOnly: registeredOnly.value, region: region.value, player })
+  const response = await keepApiStatus(board.value.fetch({ page: state.value.page, registeredOnly: registeredOnly.value, region: region.value, player }))
   const found = response.meta?.player
   if (found && found.page > 1) located = { key: stateKey({ ...state.value, page: found.page }), response }
   return response
