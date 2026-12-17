@@ -227,9 +227,14 @@ export interface ProfileMilestone {
   trophy_id: number
   /** Unix seconds. */
   earned_at: number
+  /** Translated to the viewer's language where a translation exists, as is `trophySetName`. */
   trophyName: string
+  /** The language `trophyName` is in. */
+  trophyDisplayLanguage?: string | null
   trophyIconUrl: string
   trophySetName: string
+  /** The language `trophySetName` is in. */
+  trophySetDisplayLanguage?: string | null
 }
 
 /** Trophy tier counts. */
@@ -328,7 +333,7 @@ export interface RecentTrophy {
     psn_trophy_id: number
     name: string
     detail: string
-    /** The set's default language, which `name` and `detail` are in. */
+    /** The language `name` and `detail` are in: the viewer's where translated, else the set's default. */
     display_language?: string | null
     icon_url: string
     is_hidden: boolean

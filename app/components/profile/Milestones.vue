@@ -164,8 +164,8 @@ function milestoneMeta(item: ProfileMilestone) {
               class="size-12 shrink-0 rounded-lg bg-white object-cover shadow-sm"
             />
             <div class="min-w-0 flex-1">
-              <p class="line-clamp-2 text-sm font-semibold text-slate-800 sm:truncate">{{ item.trophyName }}</p>
-              <p class="mt-0.5 truncate text-xs text-slate-400">{{ item.trophySetName }}</p>
+              <p class="line-clamp-2 text-sm font-semibold text-slate-800 sm:truncate" :lang="contentLang(item.trophyDisplayLanguage, item.trophyName)">{{ item.trophyName }}</p>
+              <p class="mt-0.5 truncate text-xs text-slate-400" :lang="contentLang(item.trophySetDisplayLanguage, item.trophySetName)">{{ item.trophySetName }}</p>
               <span class="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-400 tabular-nums sm:hidden">
                 <LucideIcon :icon="Clock" class="size-3" />
                 <LocalTime :value="item.earned_at" />
