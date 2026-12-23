@@ -2,9 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { isPrivatePath, robotsText, sitemapUrl } from '../shared/sitemap'
 
 describe('sitemap discovery', () => {
-  it('keeps private routes excluded, shuts out SEO-tool crawlers and advertises the index', () => {
+  it('keeps private routes excluded, slows ClaudeBot, shuts out SEO-tool crawlers and advertises the index', () => {
     expect(robotsText('https://psray.net/sitemap.xml')).toBe([
       'User-agent: *',
+      'Disallow: /admin',
+      'Disallow: /settings',
+      'Disallow: /me',
+      'Disallow: /sync',
+      'Disallow: /auth',
+      '',
+      'User-agent: ClaudeBot',
+      'Crawl-delay: 2',
       'Disallow: /admin',
       'Disallow: /settings',
       'Disallow: /me',

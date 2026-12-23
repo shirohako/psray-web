@@ -22,10 +22,23 @@ export function isPrivatePath(pathname: string): boolean {
  */
 const BLOCKED_CRAWLERS = ['AhrefsBot', 'DotBot', 'MJ12bot', 'SemrushBot']
 
+/**
+ * ClaudeBot crawls in bursts of about 11 pages a second, which alone fills the
+ * SSR process. It honours Crawl-delay: one page every 2 seconds is still
+ * 43,000 a day.
+ */
+const SLOWED_CRAWLER = { agent: 'ClaudeBot', delay: 2 }
+
 export function robotsText(value: string): string {
+  const privatePaths = PRIVATE_PATHS.map(path => `Disallow: ${path}`)
   return [
     'User-agent: *',
-    ...PRIVATE_PATHS.map(path => `Disallow: ${path}`),
+    ...privatePaths,
+    '',
+    // A crawler with its own group ignores `*`, so the private paths are repeated.
+    `User-agent: ${SLOWED_CRAWLER.agent}`,
+    `Crawl-delay: ${SLOWED_CRAWLER.delay}`,
+    ...privatePaths,
     '',
     ...BLOCKED_CRAWLERS.map(agent => `User-agent: ${agent}`),
     'Disallow: /',
