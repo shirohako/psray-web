@@ -666,12 +666,41 @@ export interface AdminTrophySetDetail extends AdminTrophySet {
   languages?: { language_code: string, psn_language: string | null, is_default: boolean }[]
   /** Languages PSN lacks, translated by hand (docs/api/admin/trophy-sets/manual-translations.md). */
   manual_translations?: AdminManualTranslationSummary[]
+  /** Titles in every official language, and the game's other sets they can be saved to as well. */
+  titles?: { languages: AdminTitleLanguage[], game_sets: AdminTitleGameSet[] }
   /** Versions with identical trophies that share translations and tips with this set. */
   stack?: AdminTrophySetStack
   game?: { id: number, name: string, cover: MediaImage | null } | null
   groups?: AdminTrophyGroupRow[]
   trophies?: AdminTrophyRow[]
   overrides?: AdminTrophySetOverride[]
+}
+export interface AdminTitleLanguage {
+  /** `''` is the default language. */
+  language_code: string
+  psn_language: string | null
+  is_default: boolean
+  name: string | null
+  /** PSN's title; the same as `name` when nobody changed it. */
+  upstream_name: string | null
+  overridden: boolean
+}
+/** Another set of the same game, with its official titles by PSN language (its default language included). */
+export interface AdminTitleGameSet extends AdminTrophySetRef {
+  np_communication_id: string
+  name: string
+  icon_url: string | null
+  owners: number
+  default_language: string | null
+  titles: Record<string, string | null>
+}
+/** `PUT /trophy-sets/{id}/titles` (docs/api/admin/trophy-sets/titles.md). */
+export interface AdminTrophySetTitlesResult {
+  saved: number
+  reverted: number
+  /** Per set; `skipped` are the languages (PSN codes) it has no official title in. */
+  sets: { id: number, saved: number, reverted: number, skipped: string[] }[]
+  trophy_set: AdminTrophySetDetail
 }
 /** `PUT /trophy-sets/{id}/overrides`. */
 export interface AdminTrophySetOverrideResult {

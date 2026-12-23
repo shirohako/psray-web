@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, CircleCheck, EyeOff, ExternalLink, Funnel, Plus, RefreshCw, RotateCcw, Save, Search, Trophy } from 'lucide'
-import type { AdminManualTranslation, AdminManualTranslationSummary, AdminTrophyGroupRow, AdminTrophyRow, AdminTrophySetDetail, AdminTrophySetOverrideResult, AdminTrophySetRefresh } from '~/types/admin'
+import type { AdminManualTranslation, AdminManualTranslationSummary, AdminTrophyGroupRow, AdminTrophyRow, AdminTrophySetDetail, AdminTrophySetOverrideResult, AdminTrophySetRefresh, AdminTrophySetTitlesResult } from '~/types/admin'
 import {
   adminLanguageName,
   combinedState,
@@ -70,6 +70,7 @@ onMounted(() => load(''))
 // Stacked sets link to each other: a new set starts on its default language, no manual tab open.
 watch(id, () => {
   manualLanguage.value = null
+  titlesOpen.value = false
   load('')
 })
 
@@ -94,11 +95,31 @@ const manualTabs = computed(() => (detail.value?.manual_translations ?? []).map(
   // Stored on another version of the stack.
   hostId: t.host && !t.is_host ? t.host.id : null,
 })))
+
+// ── Titles in every language, on their own tab ──────────────────────────────
+// Saves on its own request too, so like a manual tab it opens with no pending text edits.
+const titlesOpen = ref(false)
+const titlesEditor = ref<{ changed: number, targetCount: number, dirty: boolean, canSave: boolean, save: () => Promise<void>, discard: () => void } | null>(null)
+const titlesDirty = computed(() => titlesOpen.value && !!titlesEditor.value?.dirty)
+function openTitles() {
+  if (titlesOpen.value || !confirmDiscard()) return
+  draft.value = { ...saved.value }
+  manualLanguage.value = null
+  titlesOpen.value = true
+}
+function onTitlesSaved(result: AdminTrophySetTitlesResult) {
+  seed(result.trophy_set)
+}
+
+/** Leaving a tab drops what isn't saved on it. */
+const confirmDiscard = () => !(changes.value.length || manualDirty.value || titlesDirty.value)
+  || window.confirm('切换会丢弃这个标签页里未保存的修改，继续吗？')
+
 const addOpen = ref(false)
 async function openManual(code: string) {
-  if (code === manualLanguage.value) return
-  if ((changes.value.length || manualDirty.value) && !window.confirm('切换会丢弃这个标签页里未保存的修改，继续吗？')) return
+  if (code === manualLanguage.value || !confirmDiscard()) return
   draft.value = { ...saved.value }
+  titlesOpen.value = false
   if (language.value) {
     const pendingRegion = region.value
     await load('')
@@ -119,11 +140,11 @@ function onTranslationCreated(translation: AdminManualTranslation) {
   openManual(translation.language_code)
 }
 
-const dirty = computed(() => changes.value.length > 0 || regionDirty.value || manualDirty.value)
+const dirty = computed(() => changes.value.length > 0 || regionDirty.value || manualDirty.value || titlesDirty.value)
 const changedKeys = computed(() => (Object.keys(draft.value) as TextKey[]).filter(key => draft.value[key] !== saved.value[key]))
 const missingNames = computed(() => emptyNames(draft.value).filter(key => changedKeys.value.includes(key)))
 const badIcons = computed(() => changes.value.filter(c => c.field === 'icon_url' && c.value !== null && !isValidIconUrl(c.value)).length)
-const canSave = computed(() => dirty.value && !saving.value && !missingNames.value.length && !badIcons.value && (!manualDirty.value || !!manualEditor.value?.canSave))
+const canSave = computed(() => dirty.value && !saving.value && !missingNames.value.length && !badIcons.value && (!manualDirty.value || !!manualEditor.value?.canSave) && (!titlesDirty.value || !!titlesEditor.value?.canSave))
 
 const state = (key: TextKey) => detail.value ? fieldState(detail.value, saved.value, draft.value, key) : 'free'
 const psn = (key: TextKey) => detail.value ? psnValue(detail.value, saved.value, key) : ''
@@ -144,9 +165,9 @@ const tabs = computed(() => (detail.value?.languages ?? [{ language_code: '', ps
 })))
 // Region tags don't depend on the language, so a pending change to them survives the switch.
 async function switchLanguage(code: string) {
-  if (code === language.value && !manualLanguage.value) return
-  if ((changes.value.length || manualDirty.value) && !window.confirm('切换语言会丢弃这个语言下未保存的修改，继续吗？')) return
+  if ((code === language.value && !manualLanguage.value && !titlesOpen.value) || !confirmDiscard()) return
   manualLanguage.value = null
+  titlesOpen.value = false
   if (code === language.value) return
   const pendingRegion = region.value
   await load(code)
@@ -203,12 +224,13 @@ function onDefaultLanguageChanged(next: AdminTrophySetDetail) {
     default_language_manual: next.default_language_manual,
     default_language_candidates: next.default_language_candidates,
     languages: next.languages,
+    titles: next.titles,
   }
   onStackChanged(next)
 }
 function onGameChanged(next: AdminTrophySetDetail) {
   if (!detail.value) return
-  detail.value = { ...detail.value, game_id: next.game_id, game_link_manual: next.game_link_manual, game: next.game }
+  detail.value = { ...detail.value, game_id: next.game_id, game_link_manual: next.game_link_manual, game: next.game, titles: next.titles }
   onStackChanged(next)
 }
 
@@ -246,6 +268,8 @@ async function save() {
       await manualEditor.value!.save()
       notice.manual = true
     }
+    // Shows its own result, set by set.
+    if (titlesDirty.value) await titlesEditor.value!.save()
     if (changes.value.length) {
       const result = await api.write<AdminTrophySetOverrideResult>(
         `/trophy-sets/${id.value}/overrides`,
@@ -256,7 +280,7 @@ async function save() {
       notice.saved = result.saved
       notice.reverted = result.reverted
     }
-    savedNotice.value = notice
+    savedNotice.value = Object.values(notice).some(Boolean) ? notice : null
     refreshResult.value = null
   } catch (e) {
     saveError.value = e
@@ -268,6 +292,7 @@ function discard() {
   draft.value = { ...saved.value }
   region.value = [...savedRegion.value]
   manualEditor.value?.discard()
+  titlesEditor.value?.discard()
 }
 function onKey(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
@@ -361,7 +386,8 @@ const refreshChanged = computed(() => {
       <!-- Language tabs -->
       <div class="border-b border-slate-200 px-4">
         <div class="admin-utabs" role="tablist" aria-label="语言">
-          <button v-for="tab in tabs" :key="tab.code" type="button" role="tab" class="admin-utab" :aria-selected="!manualLanguage && tab.code === language" @click="switchLanguage(tab.code)">
+          <button type="button" role="tab" class="admin-utab" :aria-selected="titlesOpen" title="一次改完所有语言的标题" @click="openTitles">全部标题</button>
+          <button v-for="tab in tabs" :key="tab.code" type="button" role="tab" class="admin-utab" :aria-selected="!titlesOpen && !manualLanguage && tab.code === language" @click="switchLanguage(tab.code)">
             {{ tab.label }}
             <span v-if="tab.isDefault" class="admin-count">默认</span>
             <span v-if="tab.count" class="rounded-full bg-amber-50 px-1.5 py-px text-[11px] font-semibold text-amber-700">{{ tab.count }}</span>
@@ -380,8 +406,10 @@ const refreshChanged = computed(() => {
       </div>
       <div v-if="loading" class="h-0.5 overflow-hidden bg-slate-100"><div class="animate-admin-progress h-full w-1/3 bg-slate-900" /></div>
 
+      <AdminTrophySetTitles v-if="titlesOpen" ref="titlesEditor" :key="detail.id" :detail="detail" :language="language" @saved="onTitlesSaved" />
+
       <AdminTrophySetManualTranslation
-        v-if="manualLanguage && manualSummary"
+        v-else-if="manualLanguage && manualSummary"
         ref="manualEditor"
         :key="manualLanguage"
         :detail="detail"
@@ -519,6 +547,11 @@ const refreshChanged = computed(() => {
           <span v-if="changes.length" class="rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-600">{{ tabs.find(t => t.code === language)?.label }}</span>
           <span v-if="changes.some(c => c.value !== null)" class="rounded-full bg-amber-50 px-2 py-px text-[11px] font-semibold text-amber-700">{{ changes.filter(c => c.value !== null).length }} 项保存后锁定</span>
           <span v-if="changes.some(c => c.value === null)" class="rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-600">{{ changes.filter(c => c.value === null).length }} 项恢复 PSN</span>
+          <template v-if="titlesDirty">
+            <span class="rounded-full bg-amber-50 px-2 py-px text-[11px] font-semibold text-amber-700">{{ titlesEditor?.changed }} 个语言的标题</span>
+            <span v-if="titlesEditor?.targetCount" class="rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-600">共 {{ titlesEditor.targetCount + 1 }} 套奖杯组</span>
+            <span v-if="!titlesEditor?.canSave" class="text-xs text-red-600">标题不能为空</span>
+          </template>
           <span v-if="regionDirty" class="rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-600">地区与版本</span>
           <span v-if="manualDirty" class="rounded-full border border-dashed border-violet-200 bg-violet-50 px-2 py-px text-[11px] font-semibold text-violet-700">{{ adminLanguageName(manualLanguage) }}非官方翻译</span>
           <span v-if="manualDirty && manualEditor?.problems.length" class="text-xs text-red-600">{{ manualEditor.problems.includes(textKey('set', 0, 'name')) ? '标题不能为空' : '填了描述也要填名称' }}</span>
